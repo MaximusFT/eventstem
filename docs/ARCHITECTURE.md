@@ -1,60 +1,60 @@
-# Архитектура библиотеки
+# Architecture of the library
 
-Дата: 24 октября 2026 года. Этап 3 ROADMAP. Это реорганизация существующего кода, без добавления новых SDK или изменения контракта событий.
+Date: October 24, 2026. Stage 3 ROADMAP. This is a reorganization of existing code, without adding new SDK or changing the event contract.
 
-## Модули и границы
+## Modules and boundaries
 
-| Модуль | Ответственность | Допустимые зависимости |
+| Module | Responsibility | Tolerable dependencies |
 | --- | --- | --- |
-| core | Нейтральное событие, копирование данных, schema, валидация, per-event конфигурация | Только core |
-| dom | Путь узлов, bounded-сбор, источники полей и делегированные слушатели | core, dom |
-| delivery | Контракт получателя, filter, изолированные копии, ошибки, pending/flush | core, delivery |
-| adapters | Отдельные callback и dataLayer реализации | core, delivery, adapters |
-| debug | Inspect-контракт, копирование диагностики и безопасный вызов hook | core, dom, delivery, debug |
-| legacy | Старый payload, GTM-разметка, ecommerce/hierarchy и исторические string helpers | Общие модули и legacy; нейтральный tracker не используется |
+| core | Neutral Event, Data Copy, schema, Validation, per-event configuration | Only core. |
+| dom | Node Path, bounded-Collection, Field Sources, and Delegated Listeners | core, dom |
+| delivery | Receiver's Contract, filter, Isolated Copies, Errors, pending/flush | core, delivery |
+| adapters | Separate callback and dataLayer implementations | core, delivery, adapters |
+| debug | Inspect - Contract, Diagnostic Copy and hook Safe Call | core, dom, delivery, debug |
+| legacy | Old payload, GTM markup, ecommerce/hierarchy and historic string helpers | Common modules and legacy; neutral tracker not used |
 
-`src/tracker.ts` — точка сборки нейтрального экземпляра: создаёт resolver и доставку, соединяет DOM-события с коллекцией, добавляет preview получателей и управляет start/stop. Он не содержит обход атрибутов, SDK-отправку или реализацию копирования диагностики.
+`src/tracker.ts` is the neutral instance assembly point: creates resolver and delivery, connects DOM events to the collection, adds preview receivers, and controls start/stop. It doesn't contain attribute traversal, SDK sends, or implements diagnostic copying.
 
-Конкретные файлы:
+Specific files:
 
 ```text
-core/events.ts             TrackEvent и копирование plain data
-core/schema.ts             определения, преобразование и проверка полей
-core/configuration.ts      общая/per-event схема
-dom/tree.ts                общий путь Element/Shadow DOM/slots
-dom/collector.ts           action, границы, nearest-wins, off, overrides
-dom/types.ts               источники/результат DOM-сбора
-dom/listeners.ts           регистрация и симметричное снятие слушателей
-delivery/types.ts          контракты доставки и preview
-delivery/dispatcher.ts     маршрутизация, ошибки и flush
-adapters/callback.ts       transform/send переданного callback
-adapters/data-layer.ts     окно документа и существующая очередь
-adapters/ga4.ts            явная цель gtag и mapping параметров
-adapters/gtm.ts            отдельный GTM-envelope поверх dataLayer
-adapters/umami.ts          инъекция Umami-клиента и плоские data
-adapters/payload.ts        общие проверки оболочки SDK-события
-debug/inspection.ts        публичный inspect и изоляция onDiagnostic
-legacy/google-events.ts    совместимая фабрика и singleton
-legacy/context.ts          исторические границы GTM
-legacy/events.ts           AnalyticsEvent старого API
-legacy/data.ts             историческая очистка значений
-legacy/utils.ts            исторические string helpers
+core/events.ts TrackEvent and copying plain data
+core/schema.ts definition, transformation and verification of fields
+core/configuration.ts general/per-event schema
+dom/tree.ts general path Element/Shadow DOM/slots
+dom/collector.ts action, borders nearest-wins, off, overrides
+dom/types.ts sources/result DOM-collection
+dom/listeners.ts registration and symmetrical removal of listeners
+delivery/types.ts delivery contracts and preview
+delivery/dispatcher.ts routing, errors and flush
+adapters/callback.ts transform/send transmitted by callback
+adapters/data-layer.ts Document window and existing queue
+adapters/ga4.ts is an explicit goal of gtag and mapping parameters
+adapters/gtm.ts separate GTM-envelope over dataLayer
+adapters/umami.ts Umami-client injection and flat data
+adapters/payload.ts general inspections of the SDK-event shell
+debug/inspection.ts public inspect and onDiagnostic isolation
+legacy/google-events.ts Compatible Factory and singleton
+legacy/context.ts Historical Limits GTM
+legacy/events.ts AnalyticsEvent old API
+legacy/data.ts Historical Clearing of Values
+legacy/utils.ts historical string helpers
 ```
 
-DOM-модуль возвращает collection без receivers. Публичный inspect добавляет к ней selection preview; реальная отправка preview не вычисляет. Core не содержит DOM-узлов и не знает названия SDK. Delivery не создаёт адаптеров и не сканирует дерево.
+The DOM module returns collection without receivers. The public inspect adds selection preview to it; the actual preview send doesn't calculate. The Core doesn't contain DOM nodes and doesn't know the name SDK. The Delivery doesn't make adapters or scan the tree.
 
-## Умолчания и совместимость
+## Silence and compatibility
 
-Нейтральная и legacy-фабрики явно добавляют dataLayer, если receivers не передан. Явный пустой список оставляет сбор без отправки. Сам внутренний dispatcher работает только с переданным списком; в нём нет импорта dataLayer или Google SDK.
+Neutral and legacy factories explicitly add dataLayer if receivers is not handed over. The apparent blank list leaves the collection without sending. The internal dispatcher itself only works with the transferred list; there are no imports of dataLayer or Google SDK.
 
-Корневые `main.ts`, `events.ts`, `schema.ts`, `context.ts`, `utils.ts`, `receivers.ts` остаются совместимыми входами к перемещённым частям. `index.ts` сохраняет публичные exports. Фасад receivers сохраняет исторические generic-defaults на AnalyticsEvent; универсальные внутренние контракты требуют явного типа события и не зависят от legacy.
+Root `main.ts`, `events.ts`, `schema.ts`, `context.ts`, `utils.ts`, `receivers.ts` remain compatible inputs to displaced parts. `index.ts` retains public exports. The receivers facade retains the historic generic-defaults on AnalyticsEvent; universal internal contracts require an explicit event type and are independent of legacy.
 
-Общими для legacy и нового режима остаются общий путь DOM и доставка. Правила data-gtm, ecommerce и цепочки hierarchy изолированы в legacy, а не скопированы в core или адаптеры. Неподключённые SDK не добавлены в зависимости и не загружаются при импорте.
+The legacy and the new mode share the common DOM path and delivery. data-gtm, ecommerce, and hierarchy are isolated in legacy, not copied to core or adapters. The unconnected SDK is not added depending on and loaded when imported.
 
-## Проверки и дальнейшие изменения
+## Verifications and further developments
 
-`test/architecture.test.mjs` проверяет import/export-зависимости доменов, отсутствие внешних SDK, циклов и известных DOM-идентификаторов в core. Поведение подтверждают существующие unit/jsdom, исполняемые HTML-примеры контракта и реальные браузерные сценарии. Проверка tarball подтверждает импорты ESM/CommonJS и типы NodeNext.
+`test/architecture.test.mjs` checks for import/export domain dependencies, no external SDKs, loops, and known DOM identifiers in core. Behavior confirmed by existing unit/jsdoms, HTML executable contract examples, and real browser scenarios. tarball validates ESM/CommonJS imports and NodeNext types.
 
-JSDoc/TSDoc объясняет публичные lifecycle-методы, filter/transform/send, границы ошибок и значение flush. Комментарии не заменяют [контракт](CONTRACT.md).
+JSDoc/TSDoc explains public lifecycle methods, filter/transform/send, error boundaries, and the value of flush. [contract](CONTRACT.md).
 
-GA4/GTM/Umami добавлены отдельными модулями adapters, без изменения DOM-коллектора или dispatcher. Их SDK-клиенты передаёт приложение через getClient; SDK readiness не реализуется скрытым таймером ядра. [Правила конфигурации и mapping](CONFIGURATION.md) используют schema/filter/transform. Поддержка allowlist, дополнительных политик readiness и отмены отправок остаётся отдельной работой.
+GA4/GTM/Umami are added by separate adapters modules, without changing the DOM collector or dispatcher. Their SDK clients transmit the application via getClient; the SDK readiness is not implemented by a hidden core timer. [Configuration rules and mapping](CONFIGURATION.md) Support for allowlist, readiness optional policies, and cancellations remains a separate job.

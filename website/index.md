@@ -1,27 +1,27 @@
 ---
 layout: home
 hero:
-  name: Контекст живёт в DOM
-  text: Аналитика следует за действием
-  tagline: Разметьте контейнер и кнопку. Один сборщик соберёт контекст до ближайшего root и передаст его выбранным сервисам.
+  name: EventStem
+  text: Analytics events inherit DOM context
+  tagline: Mark up a container and a button. EventStem collects context up to the nearest root and sends one event to your chosen services.
   actions:
     - theme: brand
-      text: Собрать первое событие
+      text: Track your first event
       link: /docs/getting-started
     - theme: alt
-      text: Попробовать в playground
+      text: Try the playground
       link: /docs/PLAYGROUND
 features:
-  - title: Наследование с границами
-    details: Ближайшее поле побеждает. Вложенный root отделяет контекст, off отключает сбор в своей ветке.
-  - title: Один сбор, несколько сервисов
-    details: Независимые получатели с фильтрами и маппингом. GA4, GTM, Umami и ваш собственный callback.
-  - title: Обычный JavaScript
-    details: Script без сборщика, браузерный ESM или npm. React и Angular — примеры интеграции, а не зависимости ядра.
+  - title: Control inheritance
+    details: The nearest value wins. Nested roots isolate context. Use off to disable tracking for a branch.
+  - title: Collect once, send to multiple services
+    details: Filter and map events independently for GA4, GTM, Umami or your own callback.
+  - title: Plain JavaScript
+    details: Script tags, browser ESM and npm all work. React and Angular are optional integrations.
 ---
 
 <div class="release-note">
 
-**Локальный кандидат 0.3.0.** Пакет ещё не опубликован. Начните с локального tarball по инструкции. Карточки аналитических сервисов показывают отдельно реализованные адаптеры и исследованные варианты.
+**Local candidate 0.4.0.** Until the first npm release, install the local tarball. The catalog distinguishes working adapters from services under consideration.
 
 </div>

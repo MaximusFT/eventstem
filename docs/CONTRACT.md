@@ -1,10 +1,10 @@
-# Контракт нейтральных событий и наследования DOM
+# Event contract and DOM inheritance
 
-Версия контракта: 0.3.0, уточнение от 24 октября 2026 года. Область: `createTracker`, разметка `data-track-*`, получатели нейтрального события. Исторические `googleEvents`/`data-gtm-*` описаны отдельно в [LEGACY.md](LEGACY.md).
+Version 0.4.0 covers `createTracker`, `data-track-*` markup and receivers. See [legacy tracking](LEGACY.md) for `googleEvents` and `data-gtm-*`.
 
-Спецификация фиксирует поведение, проверенное по коду и тестам, включая уточнение коллизий на этапе конфигурации. Для двух атрибутов одного элемента, дающих одно поле, добавлена блокирующая диагностика ambiguous-field. Будущие возможности и ограничения перечислены в конце, чтобы не выдавать их за работающие настройки.
+The specification captures the behavior tested by code and tests, including refining collisions during the configuration step. For two attributes of the same element, giving the same field, added blocking diagnostics ambiguous-field. Future features and limitations are listed at the end, so as not to pass them off as working settings.
 
-## 1. Нейтральное событие
+## 1. Event structure
 
 ```ts
 type TrackEvent = {
@@ -14,66 +14,66 @@ type TrackEvent = {
 };
 ```
 
-`name` задаёт приложение; имя должно быть непустой строкой после проверки пробельных символов. Сама строка не обрезается и не переводится в нижний регистр. Ограничения имён конкретной аналитики применяются в адаптере.
+The application supplies `name`. It must contain at least one non-whitespace character. EventStem preserves whitespace and case. Adapters enforce service-specific naming rules.
 
-`trigger` описывает источник: DOM-событие или явное ручное действие. `properties` — плоский объект. Вложенные объекты, массивы, null, undefined, NaN и бесконечные числа значениями свойств не поддерживаются. Данные DOM, конфигурация SDK и ссылки на элементы в событие не входят.
+`trigger` describes the source: DOM is an event or an explicit manual action. `properties` is a flat object. nested objects, arrays, null, undefined, NaN and infinite numbers are not supported by property values. DOM data, SDK configuration, and references to elements are not included in the event.
 
-Поля `level`, `hierarchy`, `position`, `product_id`, `placement` не имеют встроенной бизнес-семантики. Их словарь, обязательность и типы определяет приложение. Специальные структуры GA4 или другого SDK формирует соответствующий адаптер.
+The fields `level`, `hierarchy`, `position`, `product_id`, `placement` have no built-in business semantics. Their vocabulary, obligation, and types define the application. The specific structures of the GA4 or other SDK form the corresponding adapter.
 
-## 2. Служебная разметка
+## 2. Reserved attributes
 
-| Атрибут | Значение |
+| Attribute | Meaning. |
 | --- | --- |
-| `data-track-event` | Имя действия на элементе; наличие отличает action от обычного контейнера |
-| `data-track-root` | Граница контекста; важен факт наличия, значение не используется |
-| `data-track-off` | Отключение DOM-сбора в пределах рассматриваемой области; важен факт наличия |
-| `data-track-trigger` | Триггер action; по умолчанию click, допустимы click/change/submit/manual |
+| `data-track-event` | Action name on the element; presence distinguishes action from a conventional container |
+| `data-track-root` | Context Boundary; availability is important, meaning is not used |
+| `data-track-off` | Disabling DOM-collection within the area under consideration; it is important that there is |
+| `data-track-trigger` | Trigger action; default click, allowable click/change/submit/manual |
 
-Эти четыре атрибута не становятся `properties`. Имя и триггер берутся с найденного action, а не наследуются с произвольного контейнера. Неверное значение триггера не заменяется автоматически на click.
+These four attributes don't become `properties`. The name and trigger are taken from the found action, rather than being inherited from an arbitrary container. The incorrect trigger value is not automatically replaced by click.
 
-Остальные допустимые `data-track-*` становятся пользовательскими полями. Без alias `data-track-product-id` даёт ключ `product_id`. Допустимое имя свойства начинается с латинской буквы и содержит латинские буквы, цифры и `_`; `constructor`, `prototype`, `__proto__` запрещены. Недопустимые DOM-имена пропускаются; недопустимое имя свойства в ручном payload блокирует событие с issue. Некорректная схема отвергается при создании трекера.
+The remaining valid `data-track-*`s become user fields. Without alias, `data-track-product-id` gives the `product_id` key. The valid property name starts with the Latin letter and contains the Latin letters, numbers and `_`; `constructor`, `prototype`, `__proto__` are prohibited. Inadmissible DOM names are skipped; the inadmissible property name in the manual payload blocks the event with issue. The incorrect scheme is rejected when creating the tracker.
 
-## 3. Алгоритм сбора и границы
+## 3. Collection and boundary algorithm
 
-1. Определить исходный Element: для DOM-события использовать доступное начало composedPath, иначе event.target. Вложенный SVG/текст разрешается к элементу.
-2. Построить путь предков. Для slots учитывается assignedSlot, для открытого Shadow DOM — host. Соседние ветви и потомки целиком не сканируются.
-3. Ограничить путь корнем экземпляра: Element или Document. За его пределами — `outside-root`. По умолчанию используется документ; после start действует его выбранный корень.
-4. На ограниченном пути найти ближайший `data-track-root`. Обрезать путь на нём, включая его данные. При отсутствии такого атрибута границей остаётся корень экземпляра.
-5. В этой области найти ближайший `data-track-event`. Его отсутствие даёт `missing-action`. Вложенный action выбирается один; родительский action дополнительно не отправляется.
-6. Собрать поля от action вверх до границы включительно. Атрибуты иконки/вложенного span ниже найденного action не добавляются к свойствам кнопки.
-7. Для каждого ключа взять ближайшее значение, затем применить явные `properties` ручного override. Пустая строка тоже перекрывает значение предка.
-8. Выбрать схему по итоговому имени события, преобразовать типы и проверить обязательность.
-9. Если на исходном пути от target до границы присутствует `data-track-off`, заблокировать событие. Off на иконке ниже action тоже учитывается, хотя её обычные поля не собираются. Off за ближайшим root не учитывается.
-10. Передать валидное событие выбранным получателям. Автоматический режим дополнительно требует совпадения DOM-события с триггером action.
+1. Determine source Element: For DOM events, use the available beginning composedPath, otherwise event.target. nested SVG/text is allowed to the element.
+2. Build the ancestral path. slots takes into account assignedSlot, open Shadow DOM takes into account host. Neighboring branches and descendants are not completely scanned.
+3. Limit the path to the root of the instance: Element or Document. Outside it is `outside-root`. The default is the document; after start, the selected root is the one.
+4. Stop at the nearest `data-track-root`, including its fields. Otherwise use the tracker root.
+5. Select the nearest `data-track-event` within this boundary. Report `missing-action` if none exists. Nested actions produce just one event.
+6. Collect the fields from action up to the boundary inclusive. The icon/subject span attributes below the action found are not added to the properties of the button.
+7. For each key, take the nearest value, then apply the explicit `properties` of the manual override. The empty string also overlaps the ancestor value.
+8. Use the final event name to choose the schema, convert values and validate required fields.
+9. If `data-track-off` is present on the original path from target to the boundary, block the event. Off on the icon below action is also counted, although its usual fields are not collected. Off after the nearest root is not counted.
+10. Transmit a valid event to selected receivers. Automation additionally requires the DOM event to match the action trigger.
 
-Root не создаёт событие сам по себе. Событие возможно без root-атрибута, но тогда область шире — вплоть до корня экземпляра. Root на самом action оставляет только его собственные данные. Корень экземпляра жёстче разметки: root, расположенный выше него, не расширяет сбор.
+Root doesn't create an event by itself. An event is possible without an root attribute, but then the area is wider, right down to the root of the instance. Root on the action itself leaves only its own data. The root of the instance is tougher than markup: root above it doesn't expand collection.
 
-`data-track-off="false"` отключает сбор так же, как пустой атрибут. Внешний off не является глобальным запретом для вложенных root. Ручной `track()` вообще не читает DOM и off. Общее разрешение отправки/consent должно проверяться в конфигурации получателей для всех путей, а не только через разметку.
+`data-track-off="false"` disables collection in the same way as an empty attribute. External off is not a global ban on nested root. Manual `track()` does not read DOM and off at all. General permission to send/consent should be checked in the configuration of receivers for all paths, not just through markup.
 
-## 4. Типы, неизвестные поля и маппинг
+## 4. Types, unknown fields and mapping
 
-Текущая политика: **собирать все допустимые явно размеченные `data-track-*` поля в области**, кроме служебных. Schema задаёт преобразование и проверку, но не является allowlist. Поле без схемы из DOM остаётся строкой; в ручном API допускаются также конечные числа и boolean. Значения input, текст кнопки, href, URL и произвольные атрибуты не извлекаются автоматически.
+All valid marked fields except reserved attributes are collected. A schema validates and converts values. Unknown DOM fields remain strings. Manual events can also include finite numbers and booleans. Input values, text, URLs and arbitrary attributes are never read automatically.
 
-Общая `schema` действует для всех событий. `events[name]` дополняет её и заменяет определения совпавших полей целиком. Настройка `attribute` связывает поле с полным именем `data-track-*`; без неё snake_case/camelCase преобразуется в kebab-case. Зарезервированные и повторяющиеся исходные атрибуты в схеме запрещены.
+General `schema` applies to all events. `events[name]` complements it and replaces the definitions of matching fields entirely. `attribute` connects the field to the full name `data-track-*`; without it, snake_case/camelCase is converted to kebab-case. Reserved and repeated source attributes are prohibited in the scheme.
 
-| Тип/ситуация | Правило |
+| Type/situation | Rule. |
 | --- | --- |
-| string | Сохраняется исходная строка и регистр; необязательная пустая строка разрешена |
-| number | Конечное число либо полная десятичная запись, включая знак/экспоненту; пробелы по краям допустимы |
-| Некорректный number | Пустота, Infinity, NaN, `12EUR`, `0x10` не преобразуются |
-| boolean | boolean либо строки `true`/`false` с пробелами по краям; `1`, `yes`, `False` не преобразуются |
-| required | Отсутствие, ошибка типа и пустая/пробельная обязательная строка блокируют событие |
-| Необязательное неверное поле | Поле исключается, событие остаётся валидным, issue неблокирующий |
-| Ближайшее неверное поле | Значение предка не используется как запасное; ошибка остаётся видимой |
-| `0` и `false` | Валидные значения, не означают отсутствие |
+| string | Source string and case retained; optional empty string allowed |
+| number | finite number or full decimal record, including sign and exponent; spaces at the edges are permissible |
+| Incorrect number | Emptiness, Infinity, NaN, `12EUR`, `0x10` are not converted |
+| boolean | boolean or `true`/`false` strings with spaces at the edges; `1`, `yes`, `False` are not converted |
+| required | Absence, type error, and empty or whitespace-only required string block the event |
+| Optional incorrect field | The field is excluded, the event remains valid, issue is non-blocking |
+| The nearest incorrect field | The ancestor value is not used as a substitute; the error remains visible. |
+| `0` and `false` | Valid values do not mean the absence |
 
-Три независимых уровня преобразования: HTML-атрибут → нейтральное поле через schema; явные overrides ручного API; нейтральное событие → SDK payload через transform получателя. Переименование для одного сервиса не должно менять событие другого получателя.
+Three independent conversion levels: HTML-attribute → neutral field through schema; explicit overrides manual API; neutral event → SDK payload through transform receiver.
 
-Если два разных атрибута одного элемента через alias/нормализацию дают одно поле, событие блокируется с ambiguous-field независимо от порядка атрибутов. Ручной override не скрывает конфликт разметки. На разных предках такие источники по-прежнему участвуют в nearest-wins. Приоритеты и рабочие конфигурации: [CONFIGURATION.md](CONFIGURATION.md).
+If two different attributes of the same element through alias/normalization give the same field, the event is blocked from ambiguous-field regardless of the order of attributes. Manual override does not hide the markup conflict. On different ancestors, such sources are still involved in nearest-wins. [CONFIGURATION.md](CONFIGURATION.md).
 
-## 5. Примеры контекста с точными результатами
+## 5. Examples of context with accurate results
 
-Для C1–C8 используется один набор настроек:
+For C1 – C8, one set of settings is used:
 
 ```js
 const tracker = createTracker({
@@ -84,15 +84,15 @@ const tracker = createTracker({
 const info = tracker.inspect(document.querySelector('#target'));
 ```
 
-Каждый пример независим. JSON ниже — проекция inspect: `event` и `issues` с полями `code`, необязательным `field`, `blocking`. Полный inspect также содержит action, boundary, fields, receivers и тексты сообщений. Эти HTML/JSON-примеры исполняются проверкой `test/contract.test.mjs`.
+Each example is independent. JSON below is a projection of inspect: `event` and `issues` with fields `code`, optional `field`, `blocking`. The full inspect also contains action, boundary, fields, receivers and text messages. These HTML/JSON examples are executed by checking `test/contract.test.mjs`.
 
-### C1. Общий контекст, типы и поля ниже action
+### C1. Shared context, types and fields below the action
 
 ```html
 <main data-track-section="outside">
   <section data-track-root data-track-product-id="SKU-AbC" data-track-price="0" data-track-available="false">
     <div data-track-placement="title">
-      <button data-track-event="favorite_requested"><span id="target" data-track-placement="icon">Сохранить</span></button>
+      <button data-track-event="favorite_requested"><span id="target" data-track-placement="icon">Save.</span></button>
     </div>
   </section>
 </main>
@@ -102,14 +102,14 @@ const info = tracker.inspect(document.querySelector('#target'));
 {"event":{"name":"favorite_requested","trigger":"click","properties":{"product_id":"SKU-AbC","price":0,"available":false,"placement":"title"}},"issues":[]}
 ```
 
-`section=outside` находится выше root и не попадает в результат. Placement иконки ниже action не заменяет placement блока.
+`section=outside` is above root and does not fall into the result. Placement icons below action do not replace placement block.
 
-### C2. Вложенный root полностью изолирует область
+### C2. A nested root isolates its context
 
 ```html
 <section data-track-root data-track-product-id="OUTER" data-track-price="100">
   <div data-track-root data-track-product-id="INNER">
-    <button id="target" data-track-event="open">Открыть</button>
+    <button id="target" data-track-event="open">Open.</button>
   </div>
 </section>
 ```
@@ -118,13 +118,13 @@ const info = tracker.inspect(document.querySelector('#target'));
 {"event":{"name":"open","trigger":"click","properties":{"product_id":"INNER"}},"issues":[]}
 ```
 
-Внешняя цена не наследуется даже при отсутствии цены во внутренней области.
+External price is not inherited even if there is no price in the home.
 
-### C3. Ближайшее неверное значение не скрывается значением предка
+### C3. An invalid local value shadows a valid ancestor value
 
 ```html
 <section data-track-root data-track-price="100" data-track-label="Parent">
-  <button id="target" data-track-event="open" data-track-price="bad" data-track-label="">Открыть</button>
+  <button id="target" data-track-event="open" data-track-price="bad" data-track-label="">Open.</button>
 </section>
 ```
 
@@ -132,13 +132,13 @@ const info = tracker.inspect(document.querySelector('#target'));
 {"event":{"name":"open","trigger":"click","properties":{"label":""}},"issues":[{"code":"invalid-type","field":"price","blocking":false}]}
 ```
 
-Если сделать price обязательным, событие будет false. Пустая label сохраняется и перекрывает Parent.
+If you make price mandatory, the event will be false. The empty label overrides the parent value.
 
-### C4. Наличие off блокирует событие независимо от значения
+### C4. The presence of off blocks collection regardless of its value
 
 ```html
 <section data-track-root>
-  <div data-track-off="false"><button id="target" data-track-event="open">Открыть</button></div>
+  <div data-track-off="false"><button id="target" data-track-event="open">Open.</button></div>
 </section>
 ```
 
@@ -146,12 +146,12 @@ const info = tracker.inspect(document.querySelector('#target'));
 {"event":false,"issues":[{"code":"disabled","blocking":true}]}
 ```
 
-### C5. Off вне ближайшего root не участвует в сборе
+### C5. Off outside the nearest root has no effect
 
 ```html
 <div data-track-off>
   <section data-track-root data-track-placement="inner">
-    <button id="target" data-track-event="open">Открыть</button>
+    <button id="target" data-track-event="open">Open.</button>
   </section>
 </div>
 ```
@@ -160,13 +160,13 @@ const info = tracker.inspect(document.querySelector('#target'));
 {"event":{"name":"open","trigger":"click","properties":{"placement":"inner"}},"issues":[]}
 ```
 
-Для глобального запрета отправки нужен общий фильтр получателей, а не внешний off.
+A global ban on sending requires a common receiver filter, not an external off.
 
-### C6. Action за границей области не считается действием
+### C6. An action outside the boundary is ignored
 
 ```html
 <div data-track-event="outside">
-  <section data-track-root><button id="target">Без разметки действия</button></section>
+  <section data-track-root><button id="target">No action markup.</button></section>
 </div>
 ```
 
@@ -174,11 +174,11 @@ const info = tracker.inspect(document.querySelector('#target'));
 {"event":false,"issues":[{"code":"missing-action","blocking":true}]}
 ```
 
-### C7. Root может находиться на самом действии
+### C7. An action can also be the root
 
 ```html
 <section data-track-placement="outside">
-  <button id="target" data-track-root data-track-event="open" data-track-placement="self">Открыть</button>
+  <button id="target" data-track-root data-track-event="open" data-track-placement="self">Open.</button>
 </section>
 ```
 
@@ -186,7 +186,7 @@ const info = tracker.inspect(document.querySelector('#target'));
 {"event":{"name":"open","trigger":"click","properties":{"placement":"self"}},"issues":[]}
 ```
 
-### C8. Триггер берётся с action, значение input не собирается
+### C8. The action supplies the trigger and input values stay private
 
 ```html
 <section data-track-root data-track-trigger="submit">
@@ -198,49 +198,49 @@ const info = tracker.inspect(document.querySelector('#target'));
 {"event":{"name":"option_changed","trigger":"change","properties":{"available":true}},"issues":[]}
 ```
 
-Inspect показывает подготовленное событие, но не отправляет его. В автоматическом режиме этот input отправляется на change, не на click/submit.
+Inspect shows a prepared event, but doesn't send it. In automatic mode, this input is sent to change, not click/submit.
 
-## 6. Матрица остальных правил
+## 6. Additional test cases
 
-| Сценарий | Ожидаемое поведение | Существующая проверка |
+| Script | Expected behaviour | Existing verification |
 | --- | --- | --- |
-| Нажатие вне Element-корня | Не отправляется; inspect даёт outside-root | tracker.test.mjs: configured root |
-| Нет root-атрибута | Собрать до корня экземпляра включительно | Раздел 3; отдельная проверка контракта |
-| Action внутри action | Только ближайший action; родительские поля в области могут наследоваться | tracker.test.mjs: nested actions |
-| Неизвестное размеченное поле | Собрать строкой без схемы | tracker.test.mjs: current DOM data |
-| Обязательное поле отсутствует | false, required blocking | tracker.test.mjs: required fields |
-| Повторный start на том же корне | Один набор обработчиков, один send на получателя | tracker.test.mjs: lifecycle |
-| Изменение атрибутов/новая кнопка | Использовать текущее DOM-состояние без повторного start | tracker.test.mjs: dynamic elements |
-| Два получателя, один бросает ошибку | Второй получает свою копию; onError сообщает имя отказавшего | receivers.test.mjs |
-| Два пересекающихся трекера | Возможны две независимые отправки, автоматической дедупликации нет | Отдельная проверка контракта |
-| Capture до удаления кнопки UI | Контекст собирается до удаления; bubble может не успеть | tracker.test.mjs и пилот сайта |
+| Pressing outside of Element-root | Not sent; inspect gives outside-root | tracker.test.mjs: configured root |
+| No root attribute | Collect to the root of the copy inclusive | Section 3; separate review of the contract |
+| Action inside action | Only the nearest action; parent fields in the area can be inherited | tracker.test.mjs: nested actions |
+| Unknown marked field | Collect as a string | tracker.test.mjs: current DOM data |
+| There is no mandatory field | false, required blocking | tracker.test.mjs: required fields |
+| Repeat start on the same root | One set of handlers, one send per receiver | tracker.test.mjs: lifecycle |
+| Change of attributes/new button | Use the current DOM state without repeating start | tracker.test.mjs: dynamic elements |
+| Two receivers, one makes a mistake. | The second receives its copy; onError reports the name of the refuser | receivers.test.mjs |
+| Two intersecting trackers | Two independent deliveries are possible, no automatic deduplication. | Separate contract review |
+| Capture before removing the UI button | Context is collected prior to deletion; bubble may not have time | tracker.test.mjs and site pilot |
 
-Имена файлов проверок находятся в каталоге `test/` репозитория; таблица указывает темы, а не отдельные API-функции.
+Verification file names are found in the `test/` repository directory; the table specifies themes rather than individual API functions.
 
-## 7. Ручные вызовы, жизненный цикл и асинхронные операции
+## 7 Manual calls, life cycle and asynchronous operations
 
-- `start(root?)` включает делегирование click/change/submit на выбранном корне. Возвращает false без доступного DOM; `automatic: false` оставляет ручной API. Повторный start на том же корне не дублирует слушатели; смена корня снимает старые.
-- `stop()`/`destroy()` снимают DOM-слушатели. Destroy сейчас эквивалентен stop: экземпляр можно запустить снова, ручные вызовы остаются доступны, начатые отправки не отменяются.
-- `inspect(element, overrides?)` собирает результат без отправки. Требует найденного action даже при override имени. Показывает источники/перекрытия/ошибки и preview фильтров получателей.
-- `trackElement(element, overrides?)` выполняет тот же DOM-сбор и отправляет. Имя/trigger/properties override приоритетнее DOM. Без override trigger берётся из разметки либо остаётся click: сам ручной вызов метода не превращает его в manual.
-- `track(name, properties, options?)` обходит DOM-сбор и использует общую/per-event валидацию и получателей. По умолчанию trigger=manual. DOM-ограничения root/off к этому методу неприменимы.
-- Методы track/trackElement синхронно возвращают событие либо false при блокирующей проверке. Наличие payload не подтверждает успешную доставку; ошибка получателя не меняет его на false.
+- `start(root?)` involves delegation of click/change/submit to a selected root. Returns false without available DOM; `automatic: false` leaves manual API. Repeated start at the same root does not duplicate listeners; changing the root removes the old ones.
+- `stop()` / `destroy()` is filmed by DOM listeners. Destroy is now equivalent to stop: the instance can be run again, manual calls remain available, started sendings are not canceled.
+- `inspect(element, overrides?)` collects the result without sending it. Requires the action found even when the override name, shows the sources/overlaps/errors and preview filters of the receivers.
+- `trackElement(element, overrides?)` does the same DOM-collection and sends. Name/trigger/properties override prioritizes DOM. Without override, trigger is taken from the markup or click is left: manually calling the method doesn't turn it into manual.
+- `track(name, properties, options?)` traversales the DOM collection and uses common/per-event validation and receivers. trigger = manual by default. DOM - root/off restrictions do not apply to this method.
+- track/trackElement methods synchronously return an event, either false in a blocking check. payload does not confirm successful delivery; receiver error does not change it to false.
 
-Автоматический режим не собирает произвольные нажатия клавиш или введённый текст. Enter/Space на нативной кнопке может создать стандартный click; дополнительных keydown-отправок нет. Событие с trigger=manual автоматически не отправляется.
+Auto mode does not collect arbitrary keystrokes or typed text. Enter/Space on the native button can create a standard click; there are no additional keydown sends. Events with trigger = manual are not automatically sent.
 
-По умолчанию слушатель работает в bubble: stopPropagation до корня может остановить сбор. `capture: true` читает контекст до обработчиков UI, поэтому последующий preventDefault/отмена операции не отменяет уже собранное намерение. Трекер не блокирует стандартное действие браузера и не ждёт отправки перед навигацией.
+By default, the listener works in bubble : stopPropagation to the root can stop collecting. `capture: true` reads the context to the UI handlers , so the subsequent preventDefault / cancel the operation does not cancel the intention already collected.
 
-Для подтверждённого результата асинхронной операции приложение заранее получает snapshot и вызывает track только после успеха:
+For a confirmed asynchronous operation result, the application receives snapshot in advance and calls track only after success:
 
 ```js
 const snapshot = tracker.inspect(button).event;
-const saved = await saveFavorite(); // Бизнес-операция выполняется независимо от валидности аналитики.
+const saved = await saveFavorite(); // The business operation is performed regardless of the validity of the analytics.
 if (saved && snapshot) tracker.track('favorite_added', snapshot.properties);
 ```
 
-Snapshot не меняется при обновлении/удалении карточки, но проходит схему нового имени события при track. Если приложение настроило проверку согласия через filter получателя, она выполняется во время отправки; разрешение не сохраняется в snapshot. Встроенной системы управления согласием нет.
+Snapshot doesn't change when you update/delete the card, but it goes through a new event name diagram at track. If the application configured the consent check through the receiver's filter, it's done at the time of sending; the resolution isn't stored in snapshot. There's no built-in consent management system.
 
-## 8. Несколько получателей и ответственность конфигурации
+## 8 Multiple Receivers and Configuration Liability
 
 ```js
 const tracker = createTracker({
@@ -263,36 +263,36 @@ const tracker = createTracker({
 tracker.start();
 ```
 
-Функции analyticsAllowed/sendToGoogle/sendToOtherService в примере предоставляет приложение. Это иллюстрация двух независимых callback-адаптеров, не готовые SDK-интеграции.
+The analyticsAllowed/sendToGoogle/sendToOtherService function is provided by an application. This is an illustration of two independent callback adapters, not ready-made SDK integrations.
 
-Один трекер собирает контекст один раз для автоматического действия, затем передаёт копию каждому выбранному получателю. У каждого — уникальное непустое имя, синхронный filter и send, возвращающий void/`Promise<void>`. Callback transform синхронный, действует только внутри этого адаптера. Filter должен быть без побочных эффектов и изменений payload: inspect тоже вызывает его на копии, а перед отправкой filter вычисляется снова.
+One tracker collects the context once for automatic action, then transmits a copy to each selected receiver. Each has a unique non-empty name, synchronous filter and send, returning void / `Promise<void>`. Callback transform is synchronous, acts only inside this adapter. Filter must be without side effects and changes payload : inspect also calls it to copy, and before sending filter is calculated again.
 
-При отсутствии настройки receivers используется dataLayer с нейтральным объектом без преобразования. Явный список полностью заменяет default; `receivers: []` означает сбор без доставки. Push в dataLayer сам по себе не доказывает отправку в Google или другой сервис.
+In the absence of a configuration, receivers uses dataLayer with a neutral object without conversion. The explicit list completely replaces default; `receivers: []` means collection without delivery. Push to dataLayer does not in itself prove sending to Google or another service.
 
-Отказ filter/transform/send одного получателя не останавливает остальные. OnError получает receiver, исходное событие, error и phase: filter либо send (transform относится к send). Ошибка самого onError/onDiagnostic обрабатывается отдельно. `onDiagnostic` вызывается при issues реального track/trackElement, а не при каждом успешном событии; автоматический пропуск без найденного action не вызывает этот hook.
+The failure of filter/transform/send of one receiver does not stop the others. OnError gets receiver, the original event, error and phase: filter or send (transform refers to send). The error of onError/onDiagnostic itself is processed separately. `onDiagnostic` is called at issues of the real track/trackElement, not at every successful event; an automatic pass without a found action does not cause this hook.
 
-`flush()` ждёт завершения уже начатых к моменту вызова отправок, включая обработанные отказы. Не ждёт будущие события и асинхронные диагностические hooks, не заставляет SDK выгрузить свою внутреннюю очередь, не означает успешный приём сервером.
+`flush()` is waiting for the completion of the already started deliveries by the time the call is made, including processed failures. It does not wait for future events and asynchronous diagnostic hooks, does not force SDK to unload its internal queue, does not mean successful reception by the server.
 
-Отдельный createTracker изолирует schema, root, слушатели и доставку. Если два экземпляра слушают пересекающиеся области, оба могут обработать один клик. Два разных клиента/аккаунта сервиса должны поддерживаться его адаптером; одинаковый SDK singleton нельзя считать независимыми клиентами только потому, что созданы два получателя. Native SDK-теги, autocapture и прямой SDK-вызов могут дублировать наш маршрут: приложение выбирает один путь на одно действие.
+A separate createTracker isolates schema, root, listeners, and delivery. If two instances listen to overlapping areas, both can process one click. Two different clients/service accounts must be supported by its adapter; the same SDK singleton cannot be considered independent customers just because two receivers are created. Native SDK tags, autocapture, and a direct SDK call can duplicate our route: the application chooses one path for one action.
 
-## 9. Среды, диагностика и границы гарантий
+## Environments, diagnostics and limits of safeguards
 
-Импорт и ручной callback-track допускаются без window/document. DOM-старт требует браузерного корня. DataLayer требует окно, доступное из источника события/настроек; ошибка такого получателя не делает импорт небезопасным.
+Import and manual callback-track are allowed without window/document. DOM-start requires a browser root. DataLayer requires a window accessible from the source of the event/settings; an error of such a receiver does not make the import unsafe.
 
-Открытый Shadow DOM/slots используют доступный путь; закрытый root не раскрывается внешнему обработчику. Portal наследует контекст своего фактического DOM-размещения. Iframe требует экземпляр в своём документе; междокументного моста нет.
+An open Shadow DOM/slots uses an accessible path; a closed root is not disclosed to an external handler. Portal inherits the context of its actual DOM placement. Iframe requires an instance in its document; there is no inter-document bridge.
 
-Inspect не вызывает send, transform, onError, onDiagnostic. Ошибка preview-filter попадает в receivers preview. Fields содержат ссылки на DOM: это отладочные сведения, не транспортный payload. Inspect показывает возможность сборки и выбор получателей в данный момент, не успешную доставку и не будущий SDK-payload.
+Inspect does not call send, transform, onError, onDiagnostic. The preview-filter error hits the receivers preview. Fields contains references to DOM: this is debugging information, not transport payload. Inspect shows buildability and selection of receivers at the moment, not successful delivery and not a future SDK-payload.
 
-## 10. Решения следующего этапа, а не текущие гарантии
+## Next-stage decisions, not current guarantees
 
-| Вопрос | Решение на этапе контракта |
+| Question | Decision on the contract phase |
 | --- | --- |
-| Только разрешённые schema поля | Сохранить текущий сбор всех размеченных полей. Новый allowlist-режим проектировать явно, не менять default незаметно |
-| Произвольный префикс/имена служебных атрибутов | Пока фиксированный data-track; возможность настройки требует отдельного API и миграционных правил |
-| Коллизии разных атрибутов на одном элементе | Решено на этапе 4: блокирующая ambiguous-field; на разных предках остаётся nearest-wins |
-| Preview преобразованного SDK-payload | Пока отсутствует; не менять чистоту inspect скрытым вызовом пользовательского transform |
-| Асинхронный filter/transform | Не поддерживается; асинхронным может быть send |
-| Отмена отправок, retries, дедупликация и SDK readiness | Отдельная политика адаптера, а не скрытые гарантии ядра |
-| Массивы, объекты, цепочки hierarchy | Не входят в нейтральный контракт 0.3.0; сервисные структуры можно сформировать адаптером |
+| Only allowed schema fields | Save the current collection of all marked fields. New allowlist mode design explicitly, do not change default imperceptibly |
+| Arbitrary prefix/names of service attributes | Fixed data-track for now; customizability requires separate API and migration rules |
+| Collisions of different attributes on one element | Solved in step 4: blocking ambiguous-field; nearest-wins remains on different ancestors |
+| Preview transformed SDK-payload | Not yet available; do not change the purity of inspect with a hidden transform user call |
+| Asynchronous filter/transform | Not supported; asynchronous can be send |
+| Cancellation of deliveries, retries, deduplication and SDK readiness | Separate Adapter Policy, Not Hidden Kernel Guarantees |
+| Arrays, objects, chains hierarchy | Not included in neutral contract 0.4.0; service structures can be formed by an adapter |
 
-Если реализация адаптеров выявит несовместимые требования к событию/маппингу, сначала обновляется эта спецификация с явным описанием изменения контракта.
+If an adapter implementation reveals incompatible event/mapping requirements, this specification is first updated with an explicit description of the contract change.

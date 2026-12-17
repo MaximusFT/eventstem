@@ -1,42 +1,42 @@
-# Пилот на ma-x.im
+# Next.js pilot on ma-x.im
 
-Дата: 4 октября 2026 года. Интеграция выполнена локально в отдельном проекте `ma-x.im-v3` с Next.js 15, React 19 и статическим экспортом. Публикация сайта и пакета не выполнялась.
+Date: October 4, 2026 Integration performed locally in a separate `ma-x.im-v3` project with Next.js 15, React 19 and static export. No website and package was published.
 
-## Подключение
+## Connection.
 
-Сайт устанавливает собранный пакет из tarball в своей папке `vendor`, без зависимости от абсолютного пути к исходникам библиотеки. `AnalyticsTracker` — маленький клиентский компонент в общем layout: запускает один экземпляр после mount, снимает слушатели при unmount. Страницы и карточки остаются серверными компонентами; разметка попадает в статический HTML.
+The site installs the assembled package from tarball in its `vendor` folder, without depending on the absolute path to the library's source code. `AnalyticsTracker` is a small client component in general layout: runs one instance after mount, removes listeners at unmount. Pages and cards remain server components; markup falls into static HTML.
 
-Используется `capture: true`: это позволяет прочитать контекст до того, как React удалит ссылку при закрытии меню. Пилот обнаружил потерю кликов на desktop-dropdown и мобильном меню в фазе всплытия. Для нового параметра добавлены проверки сохранения контекста, stopPropagation, повторного start и очистки слушателей.
+`capture: true` is used: this allows you to read the context before React deletes the link when you close the menu. The pilot detected a loss of clicks on desktop-dropdown and the mobile menu in the surfacing phase. For the new parameter, added context saving checks, stopPropagation, re-start and listener cleaning.
 
-Два получателя: `window.dataLayer` и существующий SDK Umami через адаптер сайта `umami.track(name, data)`. `page_path` добавляет интеграция в момент события; библиотека не извлекает URL автоматически. Для контактов сохраняется SDK-имя `contact-click`, прежние native-теги этих ссылок удалены для защиты от дублей. Остальные native-теги и автоматические pageviews сохранены.
+Two receivers: `window.dataLayer` and the existing SDK Umami via the `umami.track(name, data)` site adapter. `page_path` adds integration at the time of the event; the library does not retrieve URL automatically. SDK is saved for contacts - `contact-click` name, the previous native tags of these links are removed to protect against duplicates. The remaining native tags and automatic pageviews are saved.
 
-SDK и адаптер ограничены доменами ma-x.im/www.ma-x.im: локальный просмотр пишет только в dataLayer. Отправка ждёт поздний SDK до трёх секунд; ошибка/таймаут не мешают второму получателю и UI, повторных отправок нет. Контракт проверен по [tracker functions](https://docs.umami.is/docs/tracker-functions) и [tracker configuration](https://docs.umami.is/docs/tracker-configuration).
+SDK and the adapter are limited to ma-x.im/www.ma-x.im domains: local browsing writes only in dataLayer. Late SDK is up to three seconds for sending; error/timeout does not interfere with the second receiver and UI, no re-sending. Contract verifiable at [tracker functions](https://docs.umami.is/docs/tracker-functions) and [tracker configuration](https://docs.umami.is/docs/tracker-configuration).
 
-## Словарь и контекст
+## Vocabulary and context
 
-| Событие | Контекст | Источник |
+| Event. | contextuality | Source |
 | --- | --- | --- |
 | navigation_selected | section, placement, destination | Header: desktop/mobile |
-| playbooks_toggled / menu_toggled | section, placement, state | Кнопки меню; state — запрошенное open/close |
-| cv_download_requested | section, placement | Ссылка CV; событие не подтверждает скачивание |
-| contact_selected | section, placement, method | Контактная секция и primary/secondary группы |
-| article_selected | section, post_id, post_title, placement | Корень карточки и cover/title/read-more ссылки |
-| tag_selected | section, post_id, post_title, placement, tag | Ссылка тега внутри карточки |
+| playbooks_toggled / menu_toggled | section, placement, state | Menu buttons; state – requested open/close |
+| cv_download_requested | section, placement | CV link; event does not confirm download |
+| contact_selected | section, placement, method | Contact Section and Group primary/secondary |
+| article_selected | section, post_id, post_title, placement | Card root and cover/title/read-more links |
+| tag_selected | section, post_id, post_title, placement, tag | Tag link inside the card |
 
-Карточка статьи хранит идентификатор и заголовок один раз, три ссылки наследуют их. Contact хранит section один раз, две группы задают placement; семь ссылок добавляют только имя действия и method. Дополнительных аналитических props для кнопок не потребовалось. Это описание структуры пилота, не замер экономии против предыдущей реализации.
+The article card stores the identifier and the title once, three links inherit them. Contact stores section once, two groups specify placement; seven links add only the action name and method. No additional analytical props for the buttons was required. This is a description of the pilot structure, not measuring the savings against the previous implementation.
 
-Активация кнопок через Enter/Space вызывает обычный click и учитывается один раз. Произвольные нажатия клавиш и вводимый текст не собираются.
+Activation of buttons through Enter/Space causes normal click and counts once.
 
-## Проверка
+## Verification
 
-В сайте выполнить `npm exec -- next build` (сам статический экспорт; без запуска оптимизатора уже готовых изображений). Затем в репозитории библиотеки выполнить `npm run test:site`. Одиннадцать сценариев проверяют взаимодействия сайта и SDK-контракт: локальное исключение, два получателя, поздний SDK после навигации, SDK-rejection, отсутствие дублей контактов и script-error.
+In the site, perform `npm exec -- next build` (static export itself; without running the optimizer of the finished images). Then in the library repository, perform `npm run test:site`. Eleven scripts check the interactions of the site and SDK contract: local exclusion, two receivers, late SDK after navigation, SDK-rejection, no contacts duplicates, and script-error.
 
-Тесты работают на готовой папке `out`, запрещая внешние сетевые запросы: тестовые посещения не отправляются в реальную аналитику. Для другого расположения экспорта установить `SITE_PILOT_DIR`. Обычный `check:all` остаётся независимым от второго проекта.
+The tests run on a ready-made `out` folder, preventing external network requests: test visits are not sent to real analytics. For another export location, install `SITE_PILOT_DIR`. The regular `check:all` remains independent of the second project.
 
-Результат: все одиннадцать сценариев прошли в Edge; Next.js экспортировал 316 страниц. Типы и ESLint изменённых компонентов прошли. Библиотека ранее прошла 46 Node/jsdom-сценариев, 13 браузерных сценариев демо и проверку чистой установки ESM/CommonJS/NodeNext пакета; при добавлении адаптера её runtime не менялся.
+The result: all eleven scripts went to Edge; Next.js exported 316 pages. The types and ESLint of the modified components passed. The library had previously passed 46 Node/jsdom scripts, 13 browser demo scripts, and checked the clean installation of the ESM/CommonJS/NodeNext package; when adding an adapter, its runtime did not change.
 
-Для ручного inspect открыть локальный сайт с `?track-debug=1`, затем в DevTools вызвать `window.siteTracker.inspect(element)`. Сам inspect ничего не отправляет. События доступны в `window.dataLayer`; без debug-параметра экземпляр не экспортируется в window.
+For the manual inspect, open a local site with `?track-debug=1`, then call `window.siteTracker.inspect(element)` in DevTools. The inspect itself does not send anything. Events are available in `window.dataLayer`; without the debug option, the instance is not exported to window.
 
-## Что ещё предстоит
+## What's left?
 
-После публикации сайта проверить поступление событий и параметров в реальной панели Umami. Локальные тесты с подставным SDK подтверждают вызовы адаптера, но не приём данных сервером. До публикации библиотеки отдельно решить окончательное имя/реестр и способ обновления локального tarball сайта.
+Once the site is published, check for events and parameters in the real Umami dashboard. Local tests with the SDK dummy confirm adapter calls, but not server reception. Prior to publishing the library, separately decide on the final name/register and how to update the local tarball site.

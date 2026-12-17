@@ -12,6 +12,7 @@ test-results
 playwright-report
 dist
 dist-ssr
+artifacts
 .angular
 website/content
 website/public

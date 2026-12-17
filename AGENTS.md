@@ -1,15 +1,22 @@
-# Правила работы с репозиторием
+# Repository guidelines
 
-- После каждой завершённой и проверенной задачи делай commit и push в репозиторий без дополнительного подтверждения. Пользователь установил это правило 23 октября 2026 года.
-- Коммить только изменения текущей задачи; сохраняй чужие и параллельные незавершённые изменения.
-- Перед коммитом проверяй diff и запускай проверки по масштабу изменения. Для runtime библиотеки: `npm run check:all`; для интеграции с отдельным сайтом: `npm run test:site` при наличии актуального экспорта сайта. Для изменений только документации достаточно проверки diff.
-- Проверяй успешность push; в результате указывай ветку и короткий hash коммита. Если проверка или отправка не удалась, сообщай причину и оставшиеся локальные изменения.
-- Не применяй force push и не переписывай чужую историю. Прямое указание пользователя не коммитить/не пушить в конкретной задаче имеет приоритет.
+- Commit and push automatically after each completed and verified task, as requested on October 23, 2026. A specific request to skip either step takes precedence.
+- Include only changes for the current task. Preserve unrelated work.
+- Review the diff before committing. For runtime changes run `npm run check:all`. For external site integration run `npm run test:site` when a current export is available. A diff review is sufficient for documentation alone.
+- Verify the push. Report the branch and short commit hash, or explain any blocked checks or push and what remains local.
+- Never force push or rewrite other people's history.
 
-## Архитектура и документация
+## Versioning and releases
 
-- Актуальная последовательность работ: ROADMAP.md. Исходный аудит и история MVP: PROJECT_PLAN.md.
-- Сохраняй независимость от UI-фреймворков; собираемый JavaScript должен быть пригоден для обычного сайта. Служебные понятия отделяй от пользовательских бизнес-полей.
-- Разделяй контракт/валидацию, DOM-обход и сбор, доставку, адаптеры сервисов, отладку и legacy. Специфику каждого сервиса размещай в собственном модуле; общие алгоритмы не дублируй в адаптерах.
-- Документируй публичный API и нетривиальные решения JSDoc/TSDoc. Комментарии объясняют контракт и причины, не пересказывают очевидный код. Это рабочая трактовка пользовательского «JDX».
-- Несколько сервисов по умолчанию используют один сбор контекста и независимо настроенные экземпляры получателей. Пересечение самостоятельных трекеров и native/autocapture-путей рассматривай явно, чтобы не создавать случайных дублей.
+- Use MAJOR.MINOR.PATCH. Increment patch for fixes, minor for compatible features and major for breaking changes. Reset lower components to zero, including during 0.x development. Decide on stable 1.0 separately.
+- For a completed behavior or API change, run the appropriate `npm run version:patch|minor|major` command and update CHANGELOG. Documentation, tests and CI alone need no version bump.
+- Version commands do not create Git tags. A vX.Y.Z tag must match package.json and package-lock.json and point to a verified commit on main. Never modify a published version.
+- Distinguish prepared packages from published releases. Verify the exact registry version with smoke and type tests. A local tarball alone cannot confirm publication.
+
+## Architecture and documentation
+
+- Follow ROADMAP.md. PROJECT_PLAN.md records the original audit and MVP history. Write documentation and examples in English.
+- Keep the library framework-independent and usable on plain JavaScript sites. Separate reserved attributes from application fields.
+- Separate validation, DOM traversal and collection, delivery, service adapters, diagnostics and legacy behavior. Give each service a module and share common algorithms.
+- Document public APIs and nontrivial decisions with JSDoc or TSDoc. Explain contracts and rationale. This is the intended meaning of the user's “JDX” request.
+- Collect context once for independently configured receivers by default. Check for overlaps between trackers and native or autocapture paths to avoid duplicate events.

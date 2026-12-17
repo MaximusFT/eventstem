@@ -1,22 +1,22 @@
-# Размер и стоимость сбора контекста
+# Size and cost of context collection
 
-Воспроизведение в репозитории библиотеки: `npm ci`, установка браузера Playwright (`npx playwright install chromium` на Linux; установленный Edge на Windows), затем `npm run measure`. Для обновления сохранённого снимка: `npm run measure -- --write`.
+Playback in the library repository: `npm ci`, install the Playwright browser (`npx playwright install chromium` on Linux; installed Edge on Windows), then `npm run measure`. To update the saved image: `npm run measure -- --write`.
 
-Скрипт заново собирает пакет, считает байты и gzip level 9 без source maps и открывает готовую IIFE в headless-браузере. Вызов `trackElement()` включает поиск действия/границы, сбор полей, schema и подготовку отправки с `receivers: []`. SDK, сеть, обработчик клика, listeners и rendering в измерение не входят. Это стоимость полного вызова сбора, а не изолированный таймер одной функции обхода.
+The script reassembles the package, counts bytes and gzip level 9 without the source maps, and opens the finished IIFE in the headless browser. `trackElement()` calls include action/boundary search, field collection, schema, and preparing a shipment from `receivers: []`. SDK, network, click handler, listeners, and rendering are not included in the measurement. This is the cost of a full collection call, not an isolated timer of a single traversal function.
 
-Два дерева: 12 и 256 предков кнопки; price=0 на root, placement повторяется каждые четыре уровня. Для каждого: 200 прогревочных вызовов, 25 серий по 200 вызовов. Медиана и p95 относятся к средним временам серий, а не к распределению отдельных кликов. Бюджет времени в CI не задаётся: нагрузка машины и браузер влияют на результат.
+Two trees: 12 and 256 of the button ancestors; price = 0 on root, placement repeats every four levels. For each: 200 warm-up calls, 25 series of 200 calls. Median and p95 refer to the average time series, not the distribution of individual clicks. CI time budget is not set: machine load and browser affect the result.
 
-[Сохранённый JSON](benchmarks/browser.json) содержит реальные размеры, SHA-256 сборок, все серии, версию браузера/Node, ОС, CPU и время запуска. Сборки не минифицированы; gzip — оценка сжатия файла, не размер всех запросов страницы. Сравнивайте повторные замеры в одинаковых условиях. Показатели одного локального компьютера не являются гарантией для устройств пользователей.
+[Save JSON](benchmarks/browser.json) It contains real sizes, SHA-256 builds, all series, browser/Node version, OS, CPU and launch time. Builds are not minimized; gzip is an estimate of file compression, not the size of all page queries. Compare remeasurements under the same conditions. The metrics of one local computer are not a guarantee for user devices.
 
-Снимок 24 октября 2026, Windows x64, Node 20.19.5, Edge 155, Intel i7-11850H:
+Picture October 24, 2026, Windows x64, Node 20.19.5, Edge 155, Intel i7-11850H:
 
-| Файл | Байты | Gzip, байты |
+| File. | Bytes | Gzip, bytes |
 | --- | ---: | ---: |
-| index.js (ESM, включая legacy) | 54 246 | 12 990 |
-| index.cjs (включая legacy) | 54 551 | 13 063 |
-| track-events.global.js (нейтральный API) | 39 323 | 9 502 |
+| index.js (ESM, including legacy) | 54 246 | 12 990 |
+| index.cjs (including legacy) | 54 551 | 13 063 |
+| track-events.global.js (neutral API) | 39 323 | 9 502 |
 
-| Предков кнопки | Медиана среднего серии, мс/вызов | p95 среднего серии, мс/вызов |
+| Ancestors of the button | Medium-Series Median, MS/Call | p95 medium series, MS/call |
 | ---: | ---: | ---: |
 | 12 | 0,0205 | 0,0265 |
 | 256 | 0,1625 | 0,2345 |

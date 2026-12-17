@@ -34,16 +34,16 @@ for (const format of ['classic', 'module']) {
     });
     await page.goto(`${origin}/examples/browser/${format}.html`);
     const output = page.locator('#events');
-    await page.getByRole('button', { name: 'В избранное', exact: true }).click();
+    await page.getByRole('button', { name: 'Add to favorites', exact: true }).click();
     await expect(output).toContainText('favorite_requested');
     await page.locator('#add').click();
-    await page.getByRole('button', { name: 'Динамическое действие' }).click();
+    await page.getByRole('button', { name: 'Dynamic action' }).click();
     await expect(output).toContainText('dynamic_requested');
     await page.locator('#stop').click();
-    await page.getByRole('button', { name: 'Динамическое действие' }).click();
+    await page.getByRole('button', { name: 'Dynamic action' }).click();
     await page.locator('#start').click();
     await page.locator('#start').click();
-    await page.getByRole('button', { name: 'В избранное', exact: true }).click();
+    await page.getByRole('button', { name: 'Add to favorites', exact: true }).click();
     const events = await output.textContent();
     expect(events.trim().split('\n').map(line => JSON.parse(line))).toEqual([
       { name: 'favorite_requested', trigger: 'click', properties: { product_id: 'SKU-AbC', price: 0 } },

@@ -1,19 +1,19 @@
 # PostHog
 
-Проверено: 24 октября 2026 года. Статус: исследовано; адаптер не реализован.
+Retrieved: October 24, 2026 Status: explored; adapter not implemented.
 
-## Подключение и событие
+## Connection and event
 
-Есть snippet и пакет posthog-js, инициализация с project token/api_host. Именованные клиенты создаются третьим аргументом init; документация предупреждает, что multi-instance не основной сценарий. Есть opt_out_capturing и настройки автоматического сбора. [Browser setup](https://posthog.com/docs/libraries/js).
+There's snippet and posthog-js package, initialization with project token/api_host. Named clients are created by the third argument init; documentation warns that multi-instance isn't the main script. There's opt_out_capturing and automatic collection settings. [Browser setup](https://posthog.com/docs/libraries/js).
 
-Вызов выбранного клиента: `client.capture(name, properties)`. Текущий reference указывает CaptureResult либо undefined; это не Promise подтверждения приёма. [Capture API](https://posthog.com/docs/references/posthog-js).
+Calling the client of choice: `client.capture(name, properties)`. The current reference indicates CaptureResult or undefined; it's not Promise confirmation. [Capture API](https://posthog.com/docs/references/posthog-js).
 
-## Предлагаемый адаптер
+## Proposed adapter
 
-Передавать уже инициализированный именованный клиент и ограничивать mapping event-свойствами. Не использовать register для свойств одного события: это другой уровень состояния. [Event usage](https://posthog.com/docs/libraries/js/usage). Числовые лимиты event payload в этом обзоре не подтверждены — проверить перед реализацией, не заимствовать из GA4.
+Transmit an already initialized named client and limit mapping event to properties. Don't use register for properties of one event: that's another state level. [Event usage](https://posthog.com/docs/libraries/js/usage). The numerical limits of event payload in this review are not confirmed – check before implementation, do not borrow from GA4.
 
-## Дубли и приёмка
+## Doubles and receptions
 
-Наше правило: приложение явно выбирает autocapture/pageviews и SDK opt-out; несколько именованных клиентов не должны автоматически собирать один click каждый. SDK-возможности и defaults зависят от выбранной конфигурации, поэтому адаптер не инициализирует их сам. [Настройки и несколько экземпляров](https://posthog.com/docs/libraries/js).
+Our rule: the application explicitly selects autocapture/pageviews and SDK opt-out; multiple named clients do not have to automatically assemble one click each. SDK features and defaults depend on the chosen configuration, so the adapter does not initialize them itself. [Settings and several copies](https://posthog.com/docs/libraries/js).
 
-Локальные тесты — mock; далее отдельный проект. Проверить capture args, именованный клиент, не-Promise результат, отсутствие повторов и отказ одного получателя. Readiness, буфер SDK и путь подтверждения в панели фиксировать на версии, выбранной для реализации. Наш filter не заменяет управление полным SDK.
+Local tests are mock; then a separate project. Check capture args, named client, non-Promise result, no repeats and single receiver failure. Readiness, SDK buffer and confirmation path in the panel fix on the version chosen for implementation. Our filter does not replace the management of the full SDK.

@@ -37,9 +37,9 @@ export function ProductCard({ product, showFooter, onEvent }: {
     <section ref={root} data-track-root data-track-product-id={product.id} data-track-product-name={product.name}
       data-track-price={product.price} data-track-available={String(product.available)}>
       <h2>{product.name} — {product.price} EUR</h2>
-      <div data-track-placement="title"><button data-track-event="favorite_add">У заголовка</button></div>
-      <div data-track-placement="details"><button data-track-event="favorite_add">В описании</button></div>
-      {showFooter && <div data-track-placement="footer"><button data-track-event="favorite_add">В конце карточки</button></div>}
+      <div data-track-placement="title"><button data-track-event="favorite_add">By the title</button></div>
+      <div data-track-placement="details"><button data-track-event="favorite_add">In the description</button></div>
+      {showFooter && <div data-track-placement="footer"><button data-track-event="favorite_add">At the bottom of the card</button></div>}
     </section>
   );
 }

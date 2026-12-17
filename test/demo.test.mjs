@@ -32,7 +32,7 @@ test('the actual demo displays both deliveries, reports a callback failure and c
 
   document.getElementById('clear').click();
   await Promise.resolve();
-  assert.equal(document.getElementById('output').textContent, 'Пока нет событий.');
-  assert.equal(document.getElementById('callback-output').textContent, 'Пока нет событий.');
-  assert.equal(document.getElementById('errors').textContent, 'Ошибок нет.');
+  assert.equal(document.getElementById('output').textContent, 'No events yet.');
+  assert.equal(document.getElementById('callback-output').textContent, 'No events yet.');
+  assert.equal(document.getElementById('errors').textContent, 'No errors.');
 });

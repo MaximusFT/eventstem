@@ -1,30 +1,30 @@
-# Карточка интеграции: шаблон
+# Integration card: template
 
-Этот файл — форма будущего исследования, а не описание поддерживаемого SDK.
+This file is a form of future research, not a description of supported SDK.
 
-## Паспорт
+## Passport
 
-- Дата проверки, сервис, семейство SDK и исследованный способ подключения.
-- Статус: исследовано / адаптер реализован / mock проверен / SDK проверен / панель подтверждена.
-- Официальные источники с прямыми ссылками и перечнем подтверждаемых утверждений.
+- Verification Date, Service, SDK Family and Researched Connection Method.
+- Status: explored / adapter implemented / mock verified / SDK tested / panel confirmed.
+- Official sources with direct references and a list of corroborated allegations.
 
-## Подключение и событие
+## Connection and event
 
-- Script, npm, обязательные настройки и кто инициализирует клиент.
-- Сигнатура event-вызова и минимальный пример с нейтральными name/properties.
-- Типы, зарезервированные поля, лимиты и необходимые настройки панели.
-- Как переводится название события и пользовательские свойства; что делать с неподдерживаемым значением.
+- Script, npm, mandatory settings and who initializes the client.
+- Signature event - call and minimal example with neutral name/properties.
+- Types, reserved fields, limits and required panel settings.
+- How the event name and user properties are translated; what to do with an unsupported value.
 
-## Жизненный цикл и маршрутизация
+## Life cycle and routing
 
-- Readiness, stub/очередь SDK, тип результата, ошибки, flush и смысл подтверждения.
-- Несколько аккаунтов/проектов, адресация клиента, общий глобальный state.
-- Автоматические pageviews/autocapture, native-теги и возможные дубли.
-- Отключение отправки и локальная разработка. Правила разрешения приложения и настройки SDK проверяются отдельно.
+- Readiness, stub/queue SDK, result type, error, flush, and confirmation meaning.
+- Multiple accounts/projects, client addressing, shared global state.
+- Automatic pageviews/autocapture, native tags and possible duplicates.
+- Disable sending and local development: Application resolution and SDK settings are checked separately.
 
-## Предлагаемый адаптер и приёмка
+## Suggested adapter and acceptance
 
-- Передаваемый клиент, настройки, filter/transform, имя экземпляра и политика readiness.
-- Какие факты ещё проверить и на какой версии SDK; чего адаптер не обещает.
-- Mock: один вызов, mapping/типы, два получателя, ошибка одного, отключение, поздний клиент, два аккаунта.
-- Реальный SDK: тестовый проект, запрос/статус, затем событие и параметры в панели. Не использовать рабочую статистику для автоматических тестов.
+- Transfer client, settings, filter/transform, instance name and readiness policy.
+- What facts to check and on which version of the SDK; what the adapter does not promise.
+- Mock: One call, mapping/types, two receivers, one error, disconnection, late client, two accounts.
+- Real SDK: test project, request/status, then event and settings in the panel. Do not use working statistics for automated tests.

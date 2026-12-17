@@ -1,28 +1,26 @@
-# Документация библиотеки событий
+# EventStem documentation
 
-Разметьте контекст на контейнере, действие — на кнопке. Один сборщик наследует данные до ближайшего root и передаёт событие выбранным получателям. UI-фреймворк и аналитический сервис не определяют формат ядра.
+Put shared context on a container and the action on a button. EventStem walks up to the nearest root and passes the resulting event to your configured receivers.
 
-Версия API: кандидат 0.3.0, пакет ещё не опубликован. [Сайт документации](https://maximusft.github.io/google-events/) с локальным поиском и playground опубликован и проверен по публичному адресу. Наличие карточки сервиса не означает наличие его встроенного адаптера.
+**0.4.0** is ready to try locally. The first public npm release is pending. The [documentation site](https://maximusft.github.io/eventstem/) includes local search and an interactive playground.
 
-## Начать работу
+## Get started
 
-- [Первое событие: HTML и JavaScript](getting-started.md).
-- [Подключение: обычный script, браузерный ESM и npm](CONNECTIONS.md).
-- [Angular: директива, production AOT, Router и очистка](ANGULAR.md).
-- [Размер сборок и измерение сбора контекста](PERFORMANCE.md).
-- [Контракт, вложенные root и проверяемые примеры](CONTRACT.md).
-- [Справочник API](API.md) и [интерактивный playground](PLAYGROUND.md).
-- [Конфигурация, маппинг и несколько экземпляров](CONFIGURATION.md).
-- [Каталог аналитических интеграций](integrations/README.md).
-- [Подключение адаптеров GA4, GTM и Umami](ADAPTERS.md).
-- [Миграция](MIGRATION.md) и [исторический API](LEGACY.md).
+- [Track your first event](getting-started.md)
+- [Classic scripts, browser ESM, React and npm](CONNECTIONS.md)
+- [Angular directives, AOT and Router](ANGULAR.md)
+- [Event contract and inheritance](CONTRACT.md)
+- [API reference](API.md) and [playground](PLAYGROUND.md)
+- [Configure fields and receivers](CONFIGURATION.md)
+- [Integration catalog and implementation status](integrations/README.md)
+- [GA4, GTM and Umami adapters](ADAPTERS.md)
+- [Migration](MIGRATION.md) and [legacy API](LEGACY.md)
 
-## Разработка и выпуск
+## Development
 
-- [Структура и правила будущего сайта документации](DOCUMENTATION_PLAN.md).
-- [Локальная сборка, base path и проверки сайта](WEBSITE.md).
-- [Модули и границы архитектуры](ARCHITECTURE.md).
-- [Проверка пилота на Next.js-сайте](SITE_PILOT.md).
-- [Подготовка выпуска](RELEASE.md).
-
-Адаптеры первого набора реализованы с передаваемыми клиентами. Готовые script/ESM-файлы проверяются без сборщика, Angular-пример — отдельной production-сборкой из установленного tarball. Сайт опубликован; [отчёт о приёмке](WEBSITE.md). Следующий этап — подтверждение SDK/аналитических панелей на пилоте и подготовка выпуска пакета.
+- [Architecture](ARCHITECTURE.md)
+- [Bundle size and performance](PERFORMANCE.md)
+- [Next.js pilot](SITE_PILOT.md)
+- [Documentation plan](DOCUMENTATION_PLAN.md)
+- [Site build and deployment](WEBSITE.md)
+- [Releases](RELEASE.md)

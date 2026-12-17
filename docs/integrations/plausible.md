@@ -1,21 +1,21 @@
 # Plausible
 
-Проверено: 24 октября 2026 года. Статус: исследовано; адаптер не реализован.
+Retrieved: October 24, 2026 Status: explored; adapter not implemented.
 
-## Подключение и событие
+## Connection and event
 
-Использовать актуальный snippet конкретного сайта из панели. Новый скрипт отличается от старых extension-based рецептов; отправка в несколько dashboards одновременно для него удалена. [Переход на новый скрипт](https://plausible.io/docs/script-update-guide).
+Use the current snippet of a specific site from the dashboard.The new script is different from the old extension-based recipes; sending to multiple dashboardss at the same time for it is removed. [Transition to a new script](https://plausible.io/docs/script-update-guide).
 
-Вызов: `plausible(name, { props: properties })`. [Параметры события](https://plausible.io/docs/custom-props/for-custom-events). Поддерживаются скалярные custom props, до 30 свойств; объекты/массивы не принимаются. [Типы и лимиты](https://plausible.io/docs/custom-props/introduction).
+Challenge: `plausible(name, { props: properties })`. [Parameters of the event](https://plausible.io/docs/custom-props/for-custom-events). Supported scalar custom props, up to 30 properties; objects/arrays are not accepted. [Types and limits](https://plausible.io/docs/custom-props/introduction).
 
-## Дубли, готовность и локальная работа
+## Doubles, Readiness and Local Work
 
-Существуют CSS event-классы и автоматические измерения. Их совместное использование с нашей отправкой требует исключения дублей. [Custom events](https://plausible.io/docs/custom-event-goals). В актуальных настройках есть autoCapturePageviews, captureOnLocalhost и transformRequest. [Конфигурация](https://plausible.io/docs/script-extensions).
+There are CSS event classes and automatic measurements, and sharing them with us requires eliminating duplicates. [Custom events](https://plausible.io/docs/custom-event-goals). In the current settings, there is autoCapturePageviews, captureOnLocalhost and transformRequest. [The configuration.](https://plausible.io/docs/script-extensions).
 
-## Предлагаемый адаптер
+## Proposed adapter
 
-Передать готовую функцию, сформировать props без глобальной регистрации свойств. Не обещать независимые аккаунты через window.plausible и не обходить ограничение нового скрипта старой рецептурой. Официальный npm-путь, точные ограничения имени и подтверждение результата требуют отдельной проверки перед реализацией.
+Transfer the finished function, generate props without global property registration, promise independent accounts through window.plausible, and avoid limiting the new script to the old recipe, the official npm path, the exact name limits, and the confirmation of the result require separate verification before implementation.
 
-Политика приложения: filter перед отправкой, mock в тестах, локальная отправка выключена; установку SDK и выбор автоматических измерений выполняет приложение. Вызов функции не считается подтверждением появления цели в панели.
+Application policy: filter before sending, mock in tests, local sending turned off; SDK installation and automatic measurement selection is performed by the application.
 
-Приёмка: обёртка props, scalar-типы, лимиты, запрет второго native-пути; затем проверка цели и параметров тестового сайта. Из-за версии скрипта и адресации — второй набор, после GA4/Umami.
+Acceptance: props wrapper, scalar types, limits, second native path ban; then check the target and parameters of the test site. Because of the script version and addressing, second set, after GA4/Umami.

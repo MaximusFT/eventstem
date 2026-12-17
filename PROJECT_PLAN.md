@@ -1,94 +1,94 @@
-# План развития библиотеки событий
+# Development plan for the library of events
 
-Актуальный план следующего цикла от 24 октября 2026 года: [ROADMAP.md](ROADMAP.md). Он включает универсальные адаптеры, конфигурацию, архитектурные модули и онлайн-документацию. Этот документ сохраняет исходный аудит и историю MVP; статусы ниже относятся к указанной дате.
+The current plan of the next cycle of October 24, 2026: [ROADMAP.md](ROADMAP.md). It includes universal adapters, configuration, architectural modules, and online documentation.This document preserves the original audit and history of MVP; the statuses below refer to the specified date.
 
-Дата анализа: 2 октября 2026 года.
+Analysis date: October 2, 2026.
 
-Статус на 4 октября 2026 года:
+Status as of October 4, 2026:
 
-- Контракт — готов для MVP: data-track разметка и нейтральное событие name/trigger/properties; legacy оставлен отдельно.
-- Сборщик — готов: единые границы, наследование, общая и per-event schema, string/number/boolean, обязательные поля и inspect с источниками/перекрытиями.
-- Жизненный цикл — готов: start/stop/destroy, ручные track/trackElement, повторный start без дублей, динамический DOM, явные click/change/submit и opt-in capture до обработчиков React.
-- Получатели — готовы: dataLayer и callback, фильтры, transform, изоляция, обработка ошибок и flush; общие механизмы используются обоими API.
-- Пакет — подготовлен как локальная 0.3.0: ESM/CommonJS/NodeNext, чистая установка tarball, LICENSE, changelog, миграция и CI. Публикации не было.
-- Проверки — 46 сценариев Node/jsdom, 13 сценариев демо и 11 сценариев отдельного Next.js-сайта в реальном Edge. В том числе проверяются SDK-контракт Umami, поздняя загрузка, отказ отправки и защита контактов от дублей.
-- Пилот — локальный магазин и интеграция в ma-x.im-v3 готовы. Статический экспорт сайта создал 316 страниц; действия передаются в dataLayer и адаптер существующего Umami SDK. Localhost исключён из Umami. После публикации нужно подтвердить приём данных в панели и измерить пользу: docs/SITE_PILOT.md.
-- Публичный выпуск — подготовлены материалы и проверка пакета; выбор окончательного имени/реестра, фактическая публикация и внешний пилот остаются отдельными действиями.
+- Contract – ready for MVP: data-track markup and neutral event name/trigger/properties; legacy left separately.
+- Collector – ready: single boundaries, inheritance, common and per-event schema, string/number/boolean, mandatory fields and inspect with sources/overlaps.
+- Life cycle – ready: start/stop/destroy, manual track/trackElement, repeat start without duplicates, dynamic DOM, explicit click/change/submit and opt-in capture to React handlers.
+- Receivers – Ready: dataLayer and callback, filters, transform, isolation, error handling, and flush; common mechanisms are used by both API.
+- Package - prepared as local 0.3.0:ESM/CommonJS/NodeNext, clean installation tarball, LICENSE, changelog, migration and CI.
+- Verifications include 46 Node/jsdom scripts, 13 demo scripts, and 11 separate Next.js site scenarios in real Edge, including SDK contract Umami, late loading, failure to send, and contact protection against duplicates.
+- The pilot is a local store and integration into ma-x.im-v3 is ready. The static export of the site created 316 pages; the actions are transmitted to dataLayer and the adapter of the existing Umami SDK. Localhost is excluded from Umami. Once published, you need to confirm the data reception in the panel and measure the benefit: docs/SITE_PILOT.md.
+- Public Release – Materials prepared and package verification; the selection of the final name/registrar, the actual publication and the external pilot remain separate activities.
 
-Разделы ниже сохраняют исходный аудит и полный план развития. Текущие правила и примеры подключения получателей находятся в README.
+The sections below preserve the initial audit and the full development plan. Current rules and examples of receiver connectivity are in README.
 
-## 1. Что строим
+## 1. What we're building.
 
-Библиотеку декларативных событий с наследованием контекста из DOM. Данные товара размечаются на карточке, расположение — на вложенном блоке, действие — на кнопке. При взаимодействии библиотека собирает единое событие и передаёт его подключённым получателям.
+A library of declarative events with context inheritance from DOM. Product data is marked on a card, location on a nested block, action on a button, and when you interact, the library collects a single event and transmits it to connected receivers.
 
-Точная формулировка механизма: обход предков и наследование контекста. Это отдельный алгоритм от всплытия браузерного события: всплытие помогает перехватить взаимодействие, а обход собирает данные.
+The exact wording of the mechanism: ancestor traversal and context inheritance. This is a separate algorithm from the surfacing of a browser event: surfacing helps intercept the interaction, and traversaling collects data.
 
-Главная ценность продукта — убрать передачу аналитических параметров через цепочку компонентов и дублирование данных на каждой кнопке. Аналитический отдел определяет словарь событий и полей; библиотека обеспечивает понятные правила их получения.
+The main value of the product is to eliminate the transfer of analytical parameters through the chain of components and duplication of data on each button.
 
-Позиционирование: «Разметьте контекст один раз. Вложенные действия используют его автоматически. Подключайте нужную аналитику через адаптеры».
+Positioning: "Train context once. Embedded actions use it automatically. Connect analytics through adapters."
 
-В первой версии целевая среда — браузерный DOM, независимо от UI-фреймворка. Применимость в WebView и Chromium-приложениях следует отдельно проверять. Нативные интерфейсы без DOM требуют другого источника контекста; это будущая возможность, не обещание первой версии.
+In the first version, the target environment is the browser DOM, regardless of the UI framework. Applicability in WebView and Chromium applications should be checked separately. Native interfaces without DOM require a different source of context; this is a future possibility, not the promise of the first version.
 
-## 2. Что уже есть
+## 2. What's already there.
 
-- `src/main.ts`: делегирование `click`, `keydown` и `focusout` на `document`, поиск размеченной области, сбор полей и отправка в `dataLayer`.
-- `findInParents()`: сбор отдельных полей в цепочки вида `раздел > компонент > элемент`.
-- `findClosest()`: получение ближайшего значения отдельных полей.
-- Настраиваемые `map` и `tags`, отдельный набор ecommerce-атрибутов, вывод данных для отладки.
-- TypeScript, сборка Rollup и GitHub Actions.
+- `src/main.ts`: delegate `click`, `keydown`, and `focusout` to `document`, search for the tagged area, collect fields, and send to `dataLayer`.
+- `findInParents()`: Collecting individual fields into chains of `section > component > element`.
+- `findClosest()`: Getting the nearest value of the individual fields.
+- Customizable `map` and `tags`, a separate set of ecommerce attributes, debugging output.
+- TypeScript, build Rollup and GitHub Actions.
 
-Это рабочая основа для конкретной схемы разметки. До универсальной библиотеки её отделяет прежде всего единый контракт, а не количество интеграций.
+It's the working basis for a particular markup scheme, and it's primarily a single contract that separates it from the universal library, not the number of integrations.
 
-## 3. Результат технического аудита
+## 3. Results of the technical audit
 
-| Приоритет | Наблюдение | Что требуется |
+| Priority | Observation | What is required |
 | --- | --- | --- |
-| P0 | `findClosest()` не получает границу области. Ecommerce и часть GTM-полей могут наследоваться выше неё. Пользовательские `tags` читаются только с элемента. | Один механизм обхода и единая граница для всех полей. |
-| P0 | `findInParents()` проверяет значение `getAttribute()`. Пустой `*-root=""` из демо не останавливает обход. | Проверять присутствие границы через `hasAttribute()` и включать её собственные данные. |
-| P0 | `getParentElement()` возвращает `Document` или `ShadowRoot`, но вызывающий код обращается к ним как к элементам. Защитные `@ts-ignore` скрывают несовпадения типов. | Корректный путь узлов, проверка типа и гарантированное завершение обхода. |
-| P0 | `main` в `package.json` указывает на `dist/app.js`, а Rollup создаёт `dist/index.js`. | Исправить точки входа и проверить установку собранного пакета. |
-| P1 | Каждый `init()` регистрирует ещё три анонимных обработчика. Очистки нет; настройки singleton накапливаются. | Независимые экземпляры, повторяемый `start()`, `stop()` и `destroy()`. |
-| P1 | `removeEmptyAndLowerCase()` удаляет `0` и `false`, меняет регистр строк и падает на ненулевом числе. | Сохранять исходные значения; преобразовывать только поля, для которых задан тип. |
-| P1 | Checkbox и radio получают `data-gtm-off` после первого события; последующие изменения пропадают. | Повторные действия учитывать; режим «один раз» сделать отдельной настройкой. |
-| P1 | Кнопки отправляются с задержкой 500 мс. При уходе со страницы отправка может не состояться. | Убрать общую задержку; доставку и ограничения навигации решать в конкретном адаптере. |
-| P1 | Поиск связанного search-поля использует `relative.value` без проверки существования элемента. | Обрабатывать отсутствие поля и сообщать понятную диагностическую причину. |
-| P1 | `data-gtm-event` выбирает область, но его значение не становится именем события: имя берётся из `data-event` либо action. Сам элемент области исключается из `onClickEvent()`. | Разделить понятия области, имени события и DOM-триггера. |
-| P1 | Изменение состояния drawer вычисляется библиотекой через собственный переключатель. | Состояние предоставляет приложение; библиотека не имитирует бизнес-логику. |
-| P1 | Все правила и отправка смешаны в одном объекте с `any`. | Выделить сбор контекста, обработку события и контракт получателя. |
-| P2 | README состоит из заголовка, HTML-демо не вызывает `init()`, тестов нет, файла LICENSE нет при заявленной MIT. | Рабочий пример, документация, проверки и файл лицензии перед выпуском. |
-| P2 | `publishConfig` направляет публикацию в GitHub Packages, нет `files`, `types`, `exports`; CJS записывается в `.js` внутри пакета с `type: module`. | Выбрать канал публикации, ограничить состав пакета и объявить поддерживаемые форматы. |
+| P0 | `findClosest()` doesn't get the region boundary. Ecommerce and a portion of GTM fields can be inherited above it. User `tags` can only be read from the element. | There is a single boundary and a single boundary for all fields. |
+| P0 | `findInParents()` checks for `getAttribute()`. An empty `*-root=""` from the demo doesn't stop the traversal. | Check the presence of the boundary through `hasAttribute()` and include its own data. |
+| P0 | `getParentElement()` returns `Document` or `ShadowRoot`, but the calling code refers to them as elements. `@ts-ignore` protects the type discrepancies. | Correct path of nodes, type check and guaranteed completion of the traversal. |
+| P0 | `main` in `package.json` indicates `dist/app.js`, and Rollup creates `dist/index.js`. | Correct entry points and check the installation of the assembled package. |
+| P1 | Each `init()` registers three more anonymous handlers. No cleanup; the singleton settings accumulate. | Independent instances repeated by `start()`, `stop()`, and `destroy()`. |
+| P1 | `removeEmptyAndLowerCase()` removes `0` and `false`, changes the row register, and falls on a non-zero number. | Save the original values; convert only the fields for which the type is specified. |
+| P1 | Checkbox and radio receive `data-gtm-off` after the first event; subsequent changes disappear. | Repeat actions to take into account; make the "once" mode a separate setting. |
+| P1 | Buttons are sent with a delay of 500 ms. When leaving the page, the sending may not take place. | Remove total latency; deliveries and navigation restrictions are addressed in a specific adapter. |
+| P1 | Finding the associated search field uses `relative.value` without checking for an element. | Handle the absence of a field and report an understandable diagnostic cause. |
+| P1 | `data-gtm-event` selects a region, but its value does not become an event name: the name is taken from `data-event` or action. The region element itself is excluded from `onClickEvent()`. | Separate the concepts of the area, the event name and the DOM trigger. |
+| P1 | The change in state drawer is calculated by the library through its own switch. | The state provides the application; the library does not mimic business logic. |
+| P1 | All rules and sending are mixed in one object with `any`. | Highlight context collection, event processing, and receiver contract. |
+| P2 | README consists of a header, HTML demo does not call `init()`, there are no tests, there is no LICENSE file when MIT is claimed. | Working example, documentation, checks and license file before release. |
+| P2 | `publishConfig` directs publication to GitHub Packages, no `files`, `types`, `exports`; CJS is written to `.js` inside the package with `type: module`. | Select a publication channel, limit package composition, and announce supported formats. |
 
-### Что проверено практически
+### What's practically verified
 
-На Node.js 20.19.5 и npm 10.8.2:
+On Node.js 20.19.5 and npm 10.8.2:
 
-- `npm ci --ignore-scripts --no-audit --no-fund` — успешно.
-- `npm run build` — успешно.
-- `npx --no-install tsc --noEmit` — успешно.
-- `npm pack --dry-run --json` — успешно; показал, что пакет включает исходники, конфиги, workflow и демо.
-- После сборки `dist/app.js` отсутствует.
-- Вызовы собранной `removeEmptyAndLowerCase()` подтвердили потерю `0`/`false`, ошибку на числе `1` и превращение `SKU-AbC` в `sku-abc`.
-- Два `init()` на минимальном mock-объекте `document` зарегистрировали шесть обработчиков. Обход на mock-узлах, завершившийся объектом документа, вызвал ошибку `elem.getAttribute is not a function`.
+- `npm ci --ignore-scripts --no-audit --no-fund` is successful.
+- `npm run build` is successful.
+- `npx --no-install tsc --noEmit` is successful.
+- `npm pack --dry-run --json` – successfully; showed that the package includes source, config, workflow and demo.
+- After assembly, the `dist/app.js` is missing.
+- Calls to the assembled `removeEmptyAndLowerCase()` confirmed the loss of `0`/`false`, an error on the `1` number, and the conversion of `SKU-AbC` to `sku-abc`.
+- Two `init()`s on a minimal mock object, `document`, registered six handlers. The mock node traversal, which ended with the document object, caused the `elem.getAttribute is not a function` error.
 
-Последние проверки проверяют отдельные функции, а не поведение в настоящем браузере. Сквозные браузерные тесты ещё нужны. Исходный runtime в рамках анализа не изменялся.
+The latest checks check individual functions, not behavior in a real browser. End-to-end browser tests are still needed. The original runtime was not changed in the analysis.
 
-## 4. Предлагаемый контракт разметки
+## Proposed markup contract
 
-Нейтральный API и разметка ниже реализованы в MVP 0.3.0. Префикс `track` используется в новом режиме; окончательное название пакета следует выбрать отдельно.
+The neutral API and markup below are implemented in MVP 0.3.0. The `track` prefix is used in the new mode; the final package name should be selected separately.
 
 ```html
 <section data-track-root
          data-track-product-id="SKU-AbC"
-         data-track-product-name="Кроссовки"
+         data-track-product-name = "Shoes"
          data-track-price="129.90"
          data-track-currency="EUR">
   <div data-track-placement="product-modal">
-    <button data-track-event="favorite_add">В избранное</button>
+    <button data-track-event="favorite_add">Add to favorites</button>
   </div>
 </section>
 ```
 
-Схема в конфигурации определяет, что `price` — число. Результат:
+The circuitry in the configuration determines that `price` is a number.
 
 ```ts
 {
@@ -96,7 +96,7 @@
   trigger: 'click',
   properties: {
     product_id: 'SKU-AbC',
-    product_name: 'Кроссовки',
+    product_name: "Shoes"
     price: 129.90,
     currency: 'EUR',
     placement: 'product-modal'
@@ -104,108 +104,108 @@
 }
 ```
 
-Правила первой версии:
+Rules of the first version:
 
-1. Действие определяется ближайшим элементом с `data-track-event` на пути взаимодействия. Клик по иконке внутри кнопки даёт одно событие кнопки.
-2. Контекст собирается от элемента действия к ближайшему `data-track-root`, включая его. Настроенный корень экземпляра — дополнительная жёсткая граница; за неё обход не выходит.
-3. Ближайшее значение побеждает. Значение на кнопке перекрывает блок, значение блока — секцию. Вложенные области изолированы ближайшим root.
-4. Присутствие root важно независимо от значения атрибута. Область без собственного root ограничена корнем экземпляра.
-5. Имя события и служебные настройки не наследуются как обычные параметры. Вложенный размеченный action не вызывает дополнительно родительский action.
-6. Строки сохраняют регистр. Типы задаются схемой: string, number, boolean; отсутствие отличается от пустой строки, нуля и false. Некорректное значение диагностируется и исключается; отсутствие обязательного поля отклоняет событие.
-7. Для v1 достаточно плоских параметров и перекрытия по ключам. Цепочки, массивы и правила объединения объектов — только явные расширения, а не скрытая магия.
-8. `data-track-off` на действии или его предке в пределах области подавляет событие по правилу присутствия атрибута. Автоматическое отслеживание одноразовым не является.
-9. DOM-атрибуты читаются при событии; данные не кешируются между кликами. Новые элементы под делегированным корнем работают без повторного `init()`.
+1. The action is determined by the closest element to `data-track-event` in the interaction path, and a click on the icon inside the button gives a single button event.
+2. The context is collected from the action element to the nearest `data-track-root`, including it. The customized root of the instance is an additional hard boundary; it does not go beyond it.
+3. The nearest value wins. The value on the button overlaps the block, the block value overlaps the section. The nested areas are isolated by the nearest root.
+4. The presence of root is important regardless of the attribute value. The area without its own root is limited by the root of the instance.
+5. Event name and service settings are not inherited as normal settings.A nested tagged action does not call an additional parent action.
+6. Lines save the register. Types are given by schematic: string, number, boolean; absence is different from empty string, zero, and false. Incorrect value is diagnosed and excluded; absence of a mandatory field deflects the event.
+7. For v1, flat parameters and key overlap are enough, and chains, arrays and rules for combining objects are just obvious extensions, not hidden magic.
+8. `data-track-off` on an action or its ancestor within an area suppresses an event by the rule of presence of an attribute. Automatic tracking is not a one-time.
+9. DOM attributes are read at an event; data is not cached between clicks. New items under a delegated root run without repeating `init()`.
 
-Автоматизация по умолчанию означает перехват действий **на явно размеченных элементах**. Сбор всех кнопок и ссылок — отдельный opt-in режим с отдельными правилами. Это сохраняет контроль над словарём событий.
+Automation by default means interception of actions ** on clearly marked elements **. Gathering all buttons and links is a separate opt-in mode with separate rules. This retains control over the event vocabulary.
 
-## 5. Архитектура
+## 5. Architecture
 
 ```text
-DOM-триггер / ручной вызов
+DOM -trigger/manual call
            ↓
-Определение действия и границы
+Definition of action and boundaries
            ↓
-Сбор контекста → типизация → валидация
+Context Gathering → Typification → Validation
            ↓
-Проверка разрешения → преобразование → маршрутизация
+Permission verification → conversion → routing
            ↓
-Адаптер dataLayer | пользовательский callback | другие адаптеры
+dataLayer adapter | custom callback | other adapters
 ```
 
-Начать с одного npm-пакета и внутренних модулей:
+Start with a single npm package and internal modules:
 
-- `core`: типы события, валидация, преобразования, маршрутизация; без обязательного доступа к DOM.
-- `dom`: разметка, путь узлов, делегирование и получение контекста.
-- `adapters`: подключение получателей; Google-специфичные поля здесь.
-- `debug`: объяснение результата и источника каждого поля.
+- `core`: Event types, validation, conversions, routing; no mandatory access to DOM.
+- `dom`: markup, node path, delegation, and context acquisition.
+- `adapters`: connect receivers; Google is specific fields here.
+- `debug`: An explanation of the result and source of each field.
 
-Реализованный публичный API: фабрика `createTracker(config)`, методы `start()`, `stop()`, `destroy()`, `track(name, properties)`, `trackElement(element, options)`, `inspect(element)` и `flush()`. Ручные методы и автоматический режим проходят одну валидацию и маршрутизацию.
+Implemented public API: factory `createTracker(config)`, methods `start()`, `stop()`, `destroy()`, `track(name, properties)`, `trackElement(element, options)`, `inspect(element)` and `flush()`. Manual methods and automatic mode go through one validation and routing.
 
-`inspect()` ничего не отправляет: показывает итоговый payload, исходные элементы, перекрытые значения, границу, ошибки и выбранных получателей. Это важная часть продукта: аналитик должен понимать, почему событие получилось именно таким.
+`inspect()` doesn't send anything: it shows the final payload, the initial elements, the overlapping values, the boundary, the errors and the selected receivers. This is an important part of the product: the analyst needs to understand why the event turned out this way.
 
-Получатель реализует `send(event)`, возвращающий `void` или `Promise<void>`. У него есть имя, фильтр и собственное преобразование. Ошибка одного получателя не блокирует остальных; изменение объекта одним адаптером не влияет на другие. Ошибки доступны через `onError` и отладку. Без скрытой очереди и автоматических повторов в v1, поскольку повторы требуют политики дублей.
+The receiver implements `send(event)` that returns `void` or `Promise<void>`. It has a name, a filter, and its own transformation. One receiver's error does not block the others; one adapter's change of object does not affect the others. Errors are available through `onError` and debugging. No hidden queue and automatic replays in v1, because replays require a policy of takes.
 
-Первый адаптер — `dataLayer`; второй — callback, через который можно подключить существующий SDK. Так поддержку нескольких систем можно доказать без разработки большого каталога интеграций.
+The first adapter is the `dataLayer`; the second is the callback, which allows you to connect the existing SDK. So you can prove support for multiple systems without developing a large catalog of integrations.
 
-`dataLayer` — механизм передачи данных GTM, а не гарантия отправки в GA4. В документации нужен пример соответствующего триггера и тега GTM. Для GA4 требуется отдельное преобразование в его поля, например `items`, `currency`, `value`; текущий ecommerce-объект не следует объявлять готовым GA4-контрактом. Основание: [data layer Google](https://developers.google.com/tag-platform/tag-manager/datalayer) и [события GA4](https://developers.google.com/analytics/devguides/collection/ga4/reference/events).
+`dataLayer` is the GTM data mechanism, not the GA4 warranty. The documentation needs an example of the corresponding trigger and GTM tag. GA4 requires a separate conversion to its fields, such as `items`, `currency`, `value`; the current ecommerce object should not be declared a ready-made GA4 contract. [data layer Google](https://developers.google.com/tag-platform/tag-manager/datalayer) and [GA4](https://developers.google.com/analytics/devguides/collection/ga4/reference/events).
 
-## 6. Ограничения, которые надо учесть заранее
+## 6 Limitations to be considered in advance
 
-**Клик и успешное действие.** Нажатие «В избранное» не доказывает, что сервер сохранил товар. Автоматическое событие может обозначать намерение. Событие успешного добавления приложение вызывает после подтверждения через `trackElement()`, сохраняя преимущества сбора контекста. Произвольный таймер эту задачу не решает. Для асинхронного действия стоит позволить заранее получить снимок контекста, если элемент затем исчезнет.
+**Click and successful action.** Clicking "Favorites" does not prove that the server has saved the goods. Automatic event can indicate intent. The event of a successful addition of the application causes after confirmation through `trackElement()`, retaining the advantages of collecting context. An arbitrary timer does not solve this problem. For asynchronous action, you should allow a snapshot of the context in advance if the item then disappears.
 
-**Portals.** Библиотека видит реальное DOM-дерево. Модальное окно, вынесенное в `body`, не наследует контекст прежней карточки. В v1 размечаем корень модального окна или явно передаём контекст ручному API. Реестр ссылок на контекст можно добавить позже. React подтверждает изменение физического размещения DOM-узла в [документации portals](https://react.dev/reference/react-dom/createPortal).
+** Portals .** The library sees the real DOM tree. The modal window in `body` does not inherit the context of the previous card. In v1, we mark the root of the modal window or explicitly transfer the context to the manual API. A register of context references can be added later. React confirms the change in the physical placement of the DOM node in the [portals documentation](https://react.dev/reference/react-dom/createPortal).
 
-**Shadow DOM.** Использовать доступный путь события `composedPath()` и работать с `Element`, включая SVG. Поддержку открытых shadow roots и slots проверить в браузере. Закрытые roots не раскрывают внутренние узлы внешнему обработчику: нужны разметка host либо внутренняя интеграция. Основание: [composedPath](https://developer.mozilla.org/en-US/docs/Web/API/Event/composedPath).
+** Shadow DOM .** Use the available event path `composedPath()` and work with `Element` , including SVG . Support for open shadow roots and slots check in the browser. Closed roots does not disclose internal nodes to the external handler: you need host markup or internal integration. [composedPath](https://developer.mozilla.org/en-US/docs/Web/API/Event/composedPath).
 
-**Iframes.** Не смешивать независимость от React/Angular с взаимодействием между документами. Для iframe нужен экземпляр в его документе. Междокументный мост — отдельная возможность, особенно при разных origin; не включать её в обещания MVP.
+** Iframes.** Don't confuse independence from React/Angular with interaction between documents. iframe needs a copy in its document. Inter-document bridge is a separate option, especially with different origins; not to include it in MVP promises.
 
-**SSR.** Импорт пакета безопасен без `window` и `document`. Доступ к браузеру начинается только при подключении DOM-трекинга. Это необходимо проверить импортом в Node.
+** SSR .** Package import is safe without `window` and `document`. Access to the browser only starts when you connect DOM tracking. This must be checked by importing to Node.
 
-**Формы и состояние.** Вначале явные триггеры `click`, `change`, `submit`; не выводить назначение поля из CSS-класса `search`. `focusout` и Enter добавлять с заданной семантикой и защитой от дублей. Не считывать значения произвольных полей автоматически. Разрешённые поля, очистка URL и разрешение отправки задаются конфигурацией; существующая система согласий приложения подключается через hook без попытки создать собственную CMP.
+**Forms and state.** At first, explicit triggers `click`, `change`, `submit`; do not infer field assignment from CSS-class `search`. `focusout` and Enter add with predefined semantics and anti-double protection. Do not read the values of arbitrary fields automatically. Allowed fields, cleaning URL and sending permission are set by configuration; the existing application consent system connects through hook without trying to create its own CMP.
 
-**Нагрузка.** Один ограниченный проход по пути события предпочтительнее повторного `closest()` для каждого поля. MutationObserver для делегированных кликов не требуется. Производительность измеряется на глубоком DOM и нескольких получателях; цифры размера и скорости публикуются только после замеров.
+**Length.** One limited pass along the event path is preferable to a repeat `closest()` for each field. MutationObserver for delegated clicks is not required. Performance is measured on deep DOM and multiple receivers; size and speed figures are published only after measurements.
 
-## 7. Порядок реализации и критерии готовности
+## Implementation and readiness criteria
 
-| Этап | Статус | Критерий завершения |
+| Phase | Status. | Completion criterion |
 | --- | --- | --- |
-| 1. Контракт | Готов для MVP | Три кнопки одного товара дают общий контекст и разные placement. Правила опубликованы в README. |
-| 2. Сборщик | Готов для MVP | Границы, перекрытия, типы, обязательные поля, пустые значения, 0/false и inspect проверены. |
-| 3. DOM и жизненный цикл | Готов для MVP | Start без дублей, stop/destroy, динамический DOM, SVG, формы и React StrictMode проверены. |
-| 4. Получатели | Готов для MVP | Два получателя, фильтры, преобразования и независимость отказов проверены. |
-| 5. Пакет | Подготовлен | Чистая установка, импорты и типы проверены; реестр пока исторический GitHub Packages. |
-| 6. Пилот | Локальная интеграция и Umami-адаптер проверены | Next.js static export и 11 сценариев готовы. Поступление в реальную панель после публикации и измерение пользы впереди. |
-| 7. Публичный выпуск | Кандидат 0.3.0 подготовлен, не опубликован | Changelog, LICENSE и проверка выпуска готовы; публикация и окончательное позиционирование ещё не выполнены. |
+| 1. The contract | Ready for MVP | The three buttons of the same product give a general context and different placement. |
+| 2.The collector | Ready for MVP | Boundaries, overlaps, types, mandatory fields, empty values, 0/false and inspect are checked. |
+| DOM and the life cycle | Ready for MVP | Start without duplicates, stop/destroy, dynamic DOM, SVG, shapes and React StrictMode checked. |
+| Receivers | Ready for MVP | Two receivers, filters, conversions and bounce independence are verified. |
+| 5. Package | Prepared. | Clean installation, imports and types are checked; the registry is still historical GitHub Packages. |
+| 6. Pilot | Local Integration and Umami Adapter Verified | The Next.js static export and 11 scripts are ready. Enter the real panel after publication and measure the benefit ahead. |
+| 7.Public issue | 0.3.0 candidate prepared, not published | Changelog, LICENSE and release verification are ready; publication and final positioning are yet to be completed. |
 
-Первые проверки должны быть частью этапов 2–4, а не последним этапом. Для алгоритма подходят unit-тесты, для Shadow DOM, форм, навигации и делегирования нужны браузерные сценарии. Отдельно проверить снятие обработчиков, два изолированных экземпляра, изменение атрибутов между кликами и политику stopPropagation/capture.
+The first checks should be part of steps 2-4, not the last step. unit tests are suitable for the algorithm, Shadow DOM, forms, navigation and delegation need browser scripts. Separately check the removal of handlers, two isolated instances, changing attributes between clicks and stopPropagation/capture policy.
 
-Для упаковки разумно начать с ESM и браузерного script-сборочного формата, если подключение без сборщика входит в пилот. CommonJS поддерживать при подтверждённой необходимости; тогда использовать корректный `.cjs` entry и отдельную проверку require. Текущую выдачу CJS в `.js` сохранять нельзя. Правила модулей и entry points описаны в [документации Node.js](https://nodejs.org/api/packages.html).
+For packaging, it is reasonable to start with ESM and the browser-based script assembly format, if the connection without the collector is included in the pilot. CommonJS maintain when confirmed; then use the correct `.cjs` entry and a separate require check. The current CJS output in `.js` cannot be saved. Module Rules and entry points are described in [Node.js documentation](https://nodejs.org/api/packages.html).
 
-CI: установка по lockfile, typecheck, тесты алгоритма, нужные браузерные тесты, сборка и проверка собранного пакета. Матрицу сред определять по обещанной поддержке, а не переносить автоматически из старого workflow. Обновлять зависимости отдельно от изменения семантики сбора, чтобы легче находить причины регрессий.
+CI: lockfile setup, typecheck setup, algorithm tests, browser tests, package assembly and validation. The environment matrix is determined by promised support, not automatically carried over from the old workflow. Update dependencies separately from the change in collection semantics to make it easier to find the causes of regressions.
 
-## 8. Совместимость и миграция
+## 8. Compatibility and migration
 
-Новая универсальная разметка несовместима с некоторыми нынешними правилами: нижним регистром всех полей, одноразовыми input-событиями и конкретным GTM-payload. Это следует признать и выпустить как явно обозначенную миграцию, а не скрыто менять существующую версию.
+The new universal markup is incompatible with some of the current rules: the lower case of all fields, the one-time input events, and the specific GTM-payload. This should be recognized and released as an explicitly designated migration, rather than covertly changing the existing version.
 
-Если у текущего пакета есть реальные потребители, сделать временный слой `legacy`: читать `data-gtm-*`/`data-ecomm-*`, поддерживать старый `googleEvents.init()` и преобразовывать в ожидаемый старый payload. Покрыть реальные примеры использования и описать отличия. Если потребителей нет, этот слой не нужен; количество и требования потребителей пока неизвестны.
+If the current package has real customers, make a time layer of `legacy`: read `data-gtm-*`/`data-ecomm-*`, support the old `googleEvents.init()` and convert to the expected old payload. Cover real-world usage examples and describe the differences. If there are no consumers, this layer is not needed; the number and requirements of consumers are not yet known.
 
-Для нового имени проверить доступность в реестре и поисковую различимость. Google-specific имя сужает восприятие новой библиотеки. Публикацию в публичный npm предпочтительно рассмотреть для удобства распространения; текущая настройка GitHub Packages сама по себе не означает, что пакет закрыт.
+For a new name, check registry availability and search distinguishability. Google-specific name narrows the perception of a new library. Publication in public npm is preferably considered for ease of distribution; the current GitHub Packages setup does not in itself mean that the package is closed.
 
-## 9. Что оставить после MVP
+## 9 What to Leave After MVP
 
-- Адаптеры конкретных сервисов сверх dataLayer и callback.
-- Реестр контекста для portals, типизированные объекты/массивы, impression-события.
-- Междокументные мосты и отдельные интеграции WebView/desktop.
-- Очереди, повторные отправки, дедупликация доставки.
-- Расширение браузера, визуальный редактор тегов и AI-разметка.
-- Абстрактный источник контекста для интерфейсов без DOM.
+- Service-specific adapters beyond dataLayer and callback.
+- Context registry for portals, typed objects/arrays, impression events.
+- Inter-document bridges and separate WebView/desktop integrations.
+- queues, re-shipping, deduplication of delivery.
+- Browser extension, visual tag editor and AI markup.
+- An abstract source of context for interfaces without DOM.
 
-Сейчас не требуется monorepo, framework-обёртки для всех экосистем или собственный сервер аналитики. Сначала необходимо доказать основное обещание на небольшом, качественно упакованном продукте.
+Now you don't need an monorepo, an framework wrapper for all ecosystems, or your own analytics server, you first need to prove the basic promise on a small, well-packed product.
 
-## 10. Как сделать библиотеку пригодной для продвижения
+## 10 How to make the library suitable for promotion
 
-Стартовая страница и README должны сразу показывать один пример «данные товара на секции, placement на блоке, действие на кнопке», итоговое событие и передачу в два получателя. Рабочий playground позволяет менять атрибуты и видеть, откуда взялось каждое поле.
+The start page and README should immediately show one example of "product data on the section, placement on the block, action on the button," the final event and transfer to two receivers. The working playground allows you to change attributes and see where each field came from.
 
-В пилоте измерить: сколько параметров пришлось убрать из props кнопок, сколько повторов разметки исчезло, насколько легко аналитик проверяет событие, какие случаи требуют ручного вызова. Из этих результатов получить содержательный материал для продвижения. Не заявлять уникальность идеи или превосходство над существующими инструментами до отдельного сравнения.
+In the pilot, measure: how many parameters had to be removed from the props buttons, how many markup repeats disappeared, how easily the analyst checks the event, which cases require a manual call, from these results to get meaningful material for promotion, not to declare the uniqueness of the idea or superiority over existing tools until a separate comparison.
 
-Основная техническая часть, локальная интеграция и получатель Umami реализованы. Следующее практическое действие — публикация сайта по отдельной команде и подтверждение событий в панели Umami, затем измерение пользы и подготовка публичного выпуска библиотеки. Отчёт: docs/SITE_PILOT.md.
+The main technical part, the local integration and the Umami receiver are implemented. The next practical step is to publish the site on a separate command and confirm the events in the Umami panel, then measure the benefit and prepare the public release of the library. Report: docs/SITE_PILOT.md.

@@ -1,9 +1,9 @@
-# Playground: от разметки к событию
+# Playground
 
-Пример на сайте использует собранную библиотеку 0.3.0. Нажмите «Объяснить без отправки»: inspect покажет границу, источники полей, перекрытия и выбор получателей. Затем нажмите «В избранное» — одно действие попадёт в два локальных callback-получателя с разным маппингом.
+This example runs EventStem 0.4.0 locally. Select **Inspect without sending** to see where each field comes from, which boundary applies and which receivers would handle the event. Then select **Add to favorites** to compare the two callback payloads.
 
-Вложенный root содержит собственные product_id/price и не наследует available внешней карточки. Некорректная цена блокирует событие внешней карточки из-за required schema. «Отключить сбор» действует внутри внешней области; вложенный root изолирует и этот атрибут, поэтому для его отключения нужен off внутри собственной границы. [Правила off и root](CONTRACT.md) одинаковы для примера и пользовательского приложения.
+Try an invalid price. Validation blocks the outer event. The nested root supplies its own product ID and price and excludes the outer availability field. **Disable tracking in this card** only affects the outer card. To disable the nested action, place the off attribute inside its [boundary](CONTRACT.md).
 
 <ClientOnly><AnalyticsPlayground /></ClientOnly>
 
-Здесь нет реальных SDK и отправки в аналитические панели. Локальные callback показывают факт вызова получателя. Источники DOM преобразованы в id/tagName только для отображения; в отправляемые свойства они не входят. При уходе со страницы трекер снимает слушатели. В обычном Markdown предпросмотре интерактивная часть недоступна; существующие HTML-примеры остаются в examples/browser.
+The callbacks run locally without analytics SDKs. DOM references appear as IDs or tag names for inspection only. Leaving the page removes the listeners. For standalone examples see [browser setup](CONNECTIONS.md).

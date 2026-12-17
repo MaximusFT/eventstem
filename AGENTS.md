@@ -1,5 +1,6 @@
 # Repository guidelines
 
+- Work, commit and push directly on `main` by default. Use a separate branch or pull request only when the user asks.
 - Commit and push automatically after each completed and verified task, as requested on October 23, 2026. A specific request to skip either step takes precedence.
 - Include only changes for the current task. Preserve unrelated work.
 - Review the diff before committing. For runtime changes run `npm run check:all`. For external site integration run `npm run test:site` when a current export is available. A diff review is sufficient for documentation alone.

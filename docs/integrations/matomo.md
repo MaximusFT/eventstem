@@ -1,19 +1,19 @@
 # Matomo
 
-Проверено: 24 октября 2026 года. Статус: исследовано; адаптер не реализован.
+Retrieved: October 24, 2026 Status: explored; adapter not implemented.
 
-## SDK и форма события
+## SDK and the form of the event
 
-Подтверждённый путь — matomo.js с _paq либо отдельным Tracker. Вызов: `client.trackEvent(category, action, name, value)`, где последние два аргумента необязательны, value числовой. GetTracker создаёт экземпляр, getAsyncTracker получает настроенный. [API](https://developer.matomo.org/guides/tracking-javascript).
+The confirmed path is matomo.js with _paq or a separate Tracker. Call: `client.trackEvent(category, action, name, value)`, where the last two arguments are optional, value is numerical. GetTracker creates an instance, getAsyncTracker gets configured. [API](https://developer.matomo.org/guides/tracking-javascript).
 
-Category/action отсутствуют в нейтральном контракте: адаптеру нужен явный mapping. Остальные свойства можно сопоставлять с настроенными Custom Dimensions, ID которых создаются заранее. Per-action dimension-данные предпочтительнее постоянного setCustomDimension для контекста одного действия. [Интеграция](https://developer.matomo.org/guides/tracking-javascript-guide).
+Category/action is not in a neutral contract: the adapter needs an explicit mapping. The rest of the properties can be compared to the configured Custom Dimensions, ID of which is created in advance. Per-action dimension - data is preferable to constant setCustomDimension for the context of a single action. [Integration](https://developer.matomo.org/guides/tracking-javascript-guide).
 
-## Маршруты и дубли
+## Routes and takes
 
-AddTracker дублирует данные дополнительной цели; это не автоматическая изоляция получателя. [Несколько trackers](https://developer.matomo.org/guides/tracking-javascript-guide). Существуют requireConsent и link tracking. [API](https://developer.matomo.org/guides/tracking-javascript). Наш вывод: передавать конкретный Tracker и не включать link tracking параллельно тому же действию.
+AddTracker duplicates the data of the additional target; it is not automatic isolation of the receiver. [Several trackerss](https://developer.matomo.org/guides/tracking-javascript-guide). There are requireConsent and link tracking. [API](https://developer.matomo.org/guides/tracking-javascript). Our conclusion is to transmit a specific Tracker and not turn on link tracking in parallel with the same action.
 
-## Открытые вопросы и проверка
+## Open questions and verification
 
-Официальный npm-путь, числовые лимиты и точный сигнал завершения отправки ещё не закреплены; их проверить до реализации. Для базового адаптера не обещать Promise или flush SDK. Filter приложения дополняет, а не заменяет SDK consent.
+The official npm path, numerical limits, and exact signal to complete the shipment have not yet been fixed; these are checked before implementation. For the base adapter, do not promise an Promise or flush SDK. Filter applications complement, rather than replace, the SDK consent.
 
-Приёмка: category/action/name/value, обязательный mapping, per-action dimensions без утечек, конкретный tracker, отсутствие второго addTracker-маршрута. Локально — mock, затем тестовый siteId/панель. Сложность mapping делает Matomo следующим набором, но его модель уже учтена в архитектуре.
+Acceptance: category/action/name/value, mandatory mapping, per-action dimensions leak-free, specific tracker, no second addTracker route. Locally mock, then test siteId/panel. mapping's complexity makes the Matomo the next set, but its model is already incorporated into the architecture.

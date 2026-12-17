@@ -1,10 +1,20 @@
-# Первое событие без привязки к аналитическому сервису
+# Your first event without an analytics service
 
-Это пример существующего API 0.3.0 для проекта с JavaScript-сборщиком. Пакет ещё не опубликован: не считайте `npm install @maximusft/google-events` доступной инструкцией получения этой версии.
+Use EventStem 0.4.0 in a JavaScript project with a bundler. Start with a local tarball until the first npm release.
 
-## 1. Получить локальный пакет
+## 1. Install the package
 
-В репозитории библиотеки:
+After the first release in npmjs.com:
+
+```sh
+npm install eventstem@0.4.0
+```
+
+See the [release guide](RELEASE.md) for publication status.
+
+To install locally, build the package first.
+
+In the library repository:
 
 ```sh
 npm ci
@@ -12,26 +22,26 @@ npm run build
 npm pack
 ```
 
-Перенесите созданный `maximusft-google-events-0.3.0.tgz` в своё приложение и установите его:
+Transfer the `eventstem-0.4.0.tgz` you created to your app and install it:
 
 ```sh
-npm install ./maximusft-google-events-0.3.0.tgz
+npm install ./eventstem-0.4.0.tgz
 ```
 
-## 2. Разметить контекст и действие
+## 2. Mark up context and action
 
 ```html
 <section data-track-root data-track-product-id="SKU-AbC" data-track-price="0">
   <div data-track-placement="card">
-    <button data-track-event="favorite_requested">В избранное</button>
+    <button data-track-event="favorite_requested">Add to favorites</button>
   </div>
 </section>
 ```
 
-## 3. Запустить после появления DOM
+## 3. Start the tracker once the DOM is ready
 
 ```js
-import { createTracker, createCallbackReceiver } from '@maximusft/google-events';
+import { createTracker, createCallbackReceiver } from 'eventstem';
 
 const tracker = createTracker({
   schema: { price: 'number' },
@@ -43,18 +53,18 @@ const tracker = createTracker({
 tracker.start();
 ```
 
-Результат клика:
+The result of the click:
 
 ```json
 {"name":"favorite_requested","trigger":"click","properties":{"product_id":"SKU-AbC","price":0,"placement":"card"}}
 ```
 
-В консоль не попадают произвольные значения полей формы или текст кнопки. Данные читаются с действия и его предков до root включительно. Вложенный root изолирует внешние данные; детали — в [контракте](CONTRACT.md).
+EventStem reads marked fields from the action up to and including the nearest root. A nested root isolates its contents. Button text and arbitrary form values stay out of the event. See the [contract](CONTRACT.md).
 
-При размонтировании вызывайте `tracker.destroy()`. Для объяснения результата без отправки используйте `tracker.inspect(button)`. Для второго сервиса добавьте ещё одного получателя тому же трекеру; не создавайте второй DOM-слушатель только ради второго SDK.
+When unmounting, call `tracker.destroy()`. To explain the result without sending, use `tracker.inspect(button)`. For the second service, add another receiver to the same tracker; don't create a second DOM listener just for the second SDK.
 
-## 4. Подключить реальную доставку
+## 4. Connect real delivery
 
-Выберите путь из [каталога интеграций](integrations/README.md): доступны callback/dataLayer и отдельные [адаптеры GA4/GTM/Umami](ADAPTERS.md). Клиенты SDK предоставляет приложение. Их загрузка, согласие на отправку и подтверждение приёма — отдельные части интеграции.
+Choose a receiver from the [catalog](integrations/README.md). Use a callback, dataLayer or a [GA4, GTM or Umami adapter](ADAPTERS.md). Your app manages SDK loading, consent and delivery checks.
 
-Для сайта без сборщика доступны [обычный script с TrackEvents и нативный ESM](CONNECTIONS.md), включая самостоятельные HTML/JS-примеры. React проверен в StrictMode; [Angular — отдельной production AOT-сборкой и сценариями Router/lifecycle](ANGULAR.md).
+For sites without a bundler, see the [classic script and ESM examples](CONNECTIONS.md). Framework examples cover React StrictMode and [Angular AOT and Router](ANGULAR.md).

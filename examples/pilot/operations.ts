@@ -8,7 +8,7 @@ export function updateFavorite(nextFavorite: boolean, { fail, signal }: { fail: 
     };
     const timer = setTimeout(() => {
       signal.removeEventListener('abort', cancel);
-      if (fail) reject(new Error('Локальная имитация отказа сервера'));
+      if (fail) reject(new Error('Simulated server failure'));
       else resolve(nextFavorite);
     }, 450);
     if (signal.aborted) cancel();

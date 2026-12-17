@@ -1,23 +1,23 @@
-# GA4: прямой вызов Google tag
+# GA4: Direct call to Google tag
 
-Проверено: 24 октября 2026 года. Статус: createGa4Receiver реализован, проверен с подставным gtag; реальный SDK/панель ещё не подтверждены.
+Retrieved: October 24, 2026 Status: createGa4Receiver implemented, validated with a backup gtag; real SDK/panel not yet confirmed.
 
-## SDK и событие
+## SDK and event
 
-Приложение подключает Google tag snippet и конфигурирует destination. Вызов: `gtag('event', name, params)`. Config/set задают более широкие параметры, event может их перекрыть. Для адресной доставки указывается send_to; без него действует default-группа настроенных целей. [API](https://developers.google.com/tag-platform/gtagjs/reference), [маршрутизация](https://developers.google.com/tag-platform/gtagjs/routing).
+The application connects Google tag snippet and configures destination. Call: `gtag('event', name, params)`. Config/set sets wider parameters, event can block them. send_to is specified for targeted delivery; without it, default is a configured target group. [API](https://developers.google.com/tag-platform/gtagjs/reference), [routement](https://developers.google.com/tag-platform/gtagjs/routing).
 
-## Ограничения и дубли
+## Limitations and duplicates
 
-Для стандартного GA4 указаны имя события до 40 символов и 25 event-параметров; ограничения 360 отличаются. Это не ограничения нейтрального ядра. [Лимиты](https://support.google.com/analytics/answer/9267744).
+For a standard GA4, the event name is up to 40 characters and 25 event-parameters; the 360 constraints are different. These are not the neutral core limitations. [Limits](https://support.google.com/analytics/answer/9267744).
 
-Google tag поддерживает consent-команды. Автоматический page_view можно отключить через send_page_view; этот вопрос решает владелец SDK. [API](https://developers.google.com/tag-platform/gtagjs/reference). Вывод для нашей интеграции: не отправлять то же действие одновременно напрямую и через GA4-тег GTM.
+The Google tag supports consent commands. The automatic page_view can be disabled via send_page_view, which is decided by the owner of the SDK. [API](https://developers.google.com/tag-platform/gtagjs/reference). Conclusion for our integration: do not send the same action simultaneously directly and through GA4-tag GTM.
 
-## Реализованный адаптер
+## Implemented adapter
 
-API и примеры: [ADAPTERS.md](../ADAPTERS.md). Обязательны measurementId и getClient; доступны name/filter/transform/maxParameters. Адрес send_to защищён настройкой назначения. Boolean верхнего уровня преобразуется в строки только внутри этого адаптера; полной валидации всего GA4/ecommerce payload нет.
+API and examples: [ADAPTERS.md](../ADAPTERS.md)measurementId and getClient are mandatory; name/filter/transform/maxParameters is available. send_to is protected by the destination setting. Boolean is converted to strings only within this adapter; the entire GA4/ecommerce payload is not fully validated.
 
-Получать готовый gtag и явный destination; name/properties переводить в event/params. Служебный send_to должен иметь определённый приоритет над одноимённым пользовательским полем. Не вызывать config и не загружать скрипт при создании получателя.
+Get ready-made gtag and explicit destination; name/properties translate to event/params. Service send_to should have a certain priority over the user field of the same name. Do not call config or load the script when creating the receiver.
 
-Snippet ставит команды в dataLayer; event_callback означает завершение обработки event-команды, а не появление в отчёте. [Callback](https://developers.google.com/tag-platform/gtagjs/reference/parameters). Наша политика: отсутствие клиента — диагностируемая ошибка, без скрытого ожидания и retries. Локально использовать mock/отдельный тестовый проект.
+Snippet puts commands in dataLayer; event_callback signifies the completion of the processing of the event command rather than appearing in the report. [Callback](https://developers.google.com/tag-platform/gtagjs/reference/parameters). Our policy is that no customer is a diagnosable error, no latent expectation and retries. Locally use mock/separate test project.
 
-Приёмка: точные args и send_to, маппинг/лимиты, отсутствие второго GA4-маршрута, отказ одного из двух получателей. После SDK-теста подтвердить событие в панели; правила ecommerce и пользовательских отчётов исследовать отдельно перед их поддержкой.
+Acceptance: exact args and send_to, mapping/limits, no second GA4 route, failure of one of the two receivers. After the SDK test confirm the event in the panel; ecommerce rules and user reports investigate separately before supporting them.

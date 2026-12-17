@@ -1,16 +1,16 @@
-# Подключение готового JavaScript
+# Using the JavaScript builds
 
-Локальный кандидат 0.3.0 ещё не опубликован. Получение tarball описано в [quick start](getting-started.md). Во всех вариантах SDK сервиса загружает приложение; библиотека начинает слушать DOM только после `start()`.
+Local candidate 0.4.0 has not yet been published. Receiving tarball described in [quick start](getting-started.md). In all variants of the service, SDK loads the application; the library starts listening to DOM only after `start()`.
 
-## Обычный script без сборщика
+## Normal script without a bundler
 
-Из собранного `dist` скопируйте `track-events.global.js` в свои статические assets. Путь ниже — пример вашей структуры сайта:
+Copy `track-events.global.js` from the assembled `dist` into your static assets. The path below is an example of your site structure:
 
 ```html
 <section id="shop" data-track-root data-track-product-id="SKU-AbC">
-  <button data-track-event="favorite_requested">В избранное</button>
+  <button data-track-event="favorite_requested">Add to favorites</button>
 </section>
-<script src="/assets/analytics/0.3.0/track-events.global.js"></script>
+<script src="/assets/analytics/0.4.0/track-events.global.js"></script>
 <script>
   const tracker = TrackEvents.createTracker({
     root: document.querySelector('#shop'),
@@ -22,29 +22,29 @@
 </script>
 ```
 
-Оба script идут после разметки. Для внешних файлов в `<head>` задайте `defer` обоим и сохраните порядок: библиотека, затем файл инициализации. `async` не гарантирует этот порядок. При CSP перенесите inline-код в разрешённый внешний файл либо используйте настроенный приложением nonce.
+Place both scripts after the markup. In `<head>`, give both external scripts `defer` and load the library first. Avoid `async` when order matters. For CSP, use an allowed external initializer or an application-provided nonce.
 
-Глобальный объект `window.TrackEvents` содержит ровно шесть функций:
+The `window.TrackEvents` Global Object has exactly six functions:
 
-| Функция | Назначение |
+| Function | Appointment |
 | --- | --- |
-| `createTracker` | Нейтральный трекер и его lifecycle/inspect/flush |
-| `createCallbackReceiver` | Произвольный обработчик или SDK |
-| `createDataLayerReceiver` | Очередь с нейтральным событием по умолчанию |
-| `createGa4Receiver` | GA4 с явным measurementId и getClient |
-| `createGtmReceiver` | GTM с полем event |
-| `createUmamiReceiver` | Umami с getClient |
+| `createTracker` | Neutral tracker and its lifecycle/inspect/flush |
+| `createCallbackReceiver` | An arbitrary processor or SDK |
+| `createDataLayerReceiver` | Default neutral event queue |
+| `createGa4Receiver` | GA4 with explicit measurementId and getClient |
+| `createGtmReceiver` | GTM with event field |
+| `createUmamiReceiver` | Umami with getClient |
 
-Контракты настроек совпадают с npm API, см. [конфигурацию](CONFIGURATION.md) и [адаптеры](ADAPTERS.md). Legacy singleton в глобальную сборку не включён. Загрузка файла сама не запускает трекер, не загружает SDK и не создаёт очередь. Если `receivers` не задан, при отправке действует обычный default dataLayer; для отключения доставки передайте `receivers: []`.
+Contract settings are the same as npm API, see. [configuration](CONFIGURATION.md) and [adapter](ADAPTERS.md). Legacy singleton is not included in the global build. The file download does not trigger the tracker itself, does not load SDK and does not create a queue. If `receivers` is not specified, the normal default dataLayer is used when sending; to disable delivery, transmit `receivers: []`.
 
-Загружайте одну версию файла один раз на страницу. При повторном подключении script глобальный объект будет заменён, но ранее запущенные трекеры останутся активны. Управление экземплярами и их `destroy()` остаётся у приложения.
+Load the script once per page. Reloading replaces the global object and leaves existing trackers running. Call `destroy()` before replacing a tracker.
 
-## Нативный браузерный ESM
+## Native browser ESM
 
-Скопируйте `dist/index.js` в assets и импортируйте URL из внешнего JS-модуля:
+Copy `dist/index.js` to assets and import URL from an external JS module:
 
 ```js
-import { createTracker, createCallbackReceiver } from './assets/analytics/0.3.0/index.js';
+import { createTracker, createCallbackReceiver } from './assets/analytics/0.4.0/index.js';
 
 const tracker = createTracker({
   receivers: [createCallbackReceiver({ name: 'console', send: event => console.log(event) })],
@@ -52,22 +52,22 @@ const tracker = createTracker({
 tracker.start();
 ```
 
-Подключите этот файл через `<script type="module" src="./app.js"></script>`. Браузер не разрешает bare import имени npm-пакета без import map/сборщика. Раздавайте файлы по HTTP(S) с JavaScript MIME; запуск через `file://` не является проверенным способом. ESM не создаёт `TrackEvents` в window. Legacy доступен через npm/ESM exports.
+Load the module with `<script type="module" src="./app.js"></script>`. Bare package names require an import map or bundler. Serve files over HTTP(S) with a JavaScript MIME type. Loading via `file://` is untested. ESM exports include legacy functions and leave the `TrackEvents` global untouched.
 
-## npm и UI-фреймворки
+## npm and UI - frameworks
 
-ESM import и CommonJS require выбираются через exports пакета; поставляются отдельные `.d.ts` и `.d.cts`. Чистая установка tarball, оба runtime-формата и NodeNext-типы проверяются `npm run test:package`. CJS не предназначен для прямого `<script>` в браузере.
+The ESM import and CommonJS require are selected via the exports package; separate `.d.ts` and `.d.cts` are supplied. The clean tarball setup, both runtime formats and NodeNext types are verified by the `npm run test:package`. The CJS is not designed for direct `<script>` in the browser.
 
-В React создавайте экземпляр после mount и вызывайте `destroy()` в cleanup эффекта. Существующий пример `examples/react` проходит браузерную проверку StrictMode. Если root переживает смену маршрута, повторный запуск не нужен: делегированные слушатели видят новые дочерние элементы. Если root заменён, уничтожьте прежний экземпляр и создайте новый с новым root. Разметка портала должна иметь собственный DOM-контекст.
+In React, create an instance after mount and call `destroy()` to cleanup effect. Existing example `examples/react` passes the StrictMode browser test. If root is experiencing a route change, no re-run is needed: delegated listeners see new child elements. If root is replaced, destroy the previous instance and create a new one with the new root. Portal markup must have its own DOM context.
 
-Для Angular есть [отдельное приложение с production AOT и Router](ANGULAR.md): директива запускает трекер после рендера и снимает слушатели через DestroyRef. Проверены динамические кнопки, смена контекста, уничтожение root, возвращение на маршрут и отсутствие дублей. Пример устанавливает готовый tarball библиотеки.
+For Angular, there is. [separate application with production AOT and Router](ANGULAR.md): the directive triggers the tracker after rendering and removes listeners through DestroyRef. Dynamic buttons checked, context change, root destruction, return to the route and no takes. Example sets up a ready-made tarball library.
 
-## Проверенные самостоятельные примеры
+## Proven stand-alone examples
 
-После `npm run build` откройте через любой статический HTTP-сервер `examples/browser/classic.html` или `examples/browser/module.html` в корне репозитория/распакованного tarball. Сохраняйте относительное расположение `examples` и `dist`. Это обычные HTML/JS-файлы без Vite и компиляции TypeScript. Они показывают наследование, динамические кнопки, остановку и повторный запуск. Браузерные тесты раздают эти файлы напрямую отдельным HTTP-сервером.
+After `npm run build`, open through any static HTTP server `examples/browser/classic.html` or `examples/browser/module.html` at the root of the repository/unpacked tarball. Keep the relative locations of `examples` and `dist`. These are normal HTML/JS files without Vite and TypeScript compilation. They show inheritance, dynamic buttons, stop and restart. Browser tests distribute these files directly to a separate HTTP server.
 
-## Версии и переносимость
+## Versions and portability
 
-Путь `/assets/analytics/0.3.0/` принадлежит вашему сайту; при размещении в подпути используйте соответствующий base path или относительные URL. Он не зависит от GitHub-owner или расположения исходного репозитория. Копируйте файлы одной сборки в каталог конкретной версии и обновляйте ссылку явно. Не заменяйте содержимое уже закэшированного versioned URL; промежуточные сборки кандидата требуют собственного номера/хеша каталога. Публичного CDN/`latest` URL пока нет.
+The `/assets/analytics/0.4.0/` path belongs to your site; when placed in the subpath, use the corresponding base path or relative URL. It does not depend on GitHub-owner or the location of the original repository. Copy single build files to the specific version directory and update the link explicitly. Do not replace the contents of the already cached versioned URL; intermediate builds of the candidate require their own directory number/hash. There is no public CDN/`latest` URL yet.
 
-Source maps необязательны для runtime. При их публикации сохраняйте имя и соседнее расположение `.map` из dist; они содержат исходники. Файлы пока не минифицированы. Размер и условия замера — в [отчёте](PERFORMANCE.md).
+Source maps is optional for runtime. When they are published, keep the name and adjacent location of `.map` from dist; they contain source code. Files are not yet miniaturized. Size and measurement conditions are in [report](PERFORMANCE.md).

@@ -1,5 +1,5 @@
 import { afterNextRender, DestroyRef, Directive, ElementRef, inject } from '@angular/core';
-import { createTracker, createCallbackReceiver, type TrackEvent } from '@maximusft/google-events';
+import { createTracker, createCallbackReceiver, type TrackEvent } from 'eventstem';
 import { EventLog } from './event-log';
 
 /** One delegated tracker per DOM root; dynamic children need only data-track markup. */

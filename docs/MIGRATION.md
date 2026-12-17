@@ -1,24 +1,26 @@
-# Переход к нейтральному API
+# Migrating to createTracker
 
-0.3.0 добавляет `createTracker`, не заменяя default export `googleEvents` или `createGoogleEvents`. Старый и новый режимы имеют разные форматы событий и разные атрибуты; смешивать их в одном экземпляре не требуется.
+EventStem delivers `createTracker`, keeping default export `googleEvents` and `createGoogleEvents`. Old and new modes have different event formats and different attributes; mixing them in one instance is not required.
 
-| Legacy | Нейтральный вариант |
+Before the renaming, the local package was called `@maximusft/google-events`; the new public name is `eventstem` without scope. Update the package name in import and require statements. JavaScript API, global TrackEvents, and DOM attributes are retained when renaming.
+
+| Legacy | Neutral option |
 | --- | --- |
 | `createGoogleEvents().init()` | `createTracker(config).start()` |
-| `data-gtm-event` обозначает область | `data-track-root` обозначает область |
-| `data-event="favorite_add"` на действии | `data-track-event="favorite_add"` |
+| `data-gtm-event` indicates a region | `data-track-root` indicates a region |
+| `data-event="favorite_add"` in action | `data-track-event="favorite_add"` |
 | `data-gtm-link-place` | `data-track-placement` |
 | `data-ecomm-product-id` | `data-track-product-id` |
 | `data-gtm-off` | `data-track-off` |
-| `tags`/`map` | Явные атрибуты и schema с attribute |
+| `tags`/`map` | Explicit attributes and schema with attribute |
 | `event`, `action`, `data`, `ecommerce` | `name`, `trigger`, `properties` |
-| Автосбор ссылок/кнопок внутри GTM-области | Только явно размеченные действия |
-| Search по CSS-классу, drawer-переключатель | Явный trigger/имя и состояние от приложения |
+| Auto-collection of links/buttons within the GTM-area | Only clearly marked actions |
+| Search in CSS class, drawer - switch | Explicit trigger /name and state from the application |
 
-Нейтральный режим не собирает значения форм, тексты, URL или ecommerce-поля автоматически. Параметры определяет ваша разметка; вывод в конкретную схему — transform адаптера. В частности, для GTM обычно нужен `{ event: event.name, ...event.properties }`, а для ecommerce GA4 нужны соответствующие items/currency/value, настроенные вами.
+Neutral mode doesn't collect form values, text, URL or ecommerce fields automatically. Settings determine your markup; output to a particular circuit is an transform adapter. Specifically, GTM typically needs `{ event: event.name, ...event.properties }`, and ecommerce GA4 requires the corresponding items/currency/value that you configure.
 
-Новые строки не приводятся к нижнему регистру. Если отчётам нужно старое преобразование, задайте его явно в transform соответствующего получателя. Неверное ближайшее значение не заменяется родительским; inspect показывает его и перекрытые источники.
+New rows are not lowercase. If reports need an old conversion, specify it explicitly in transform of the corresponding receiver. Incorrect proximate value is not replaced by parent value; inspect shows it and overlapping sources.
 
-Рекомендуемый переход: оставить работающий legacy-трекер, добавить новую разметку в отдельную область, создать нейтральный экземпляр с ограниченным root и callback-получателем для проверки. После сравнения payload отключить legacy-сбор в переведённой области и подключить нужные SDK/теги. Не запускать обе системы на одних бизнес-действиях без намерения получить дубли.
+Recommended transition: leave the legacy tracker running, add a new markup to a separate area, create a neutral instance with a limited root and callback receiver for verification. After comparing payload, disable legacy collection in the transferred area and connect the desired SDK / tags. Do not run both systems on the same business activities without the intention of obtaining duplicates.
 
-Исправления legacy относительно исходного 0.2.0 тоже меняют результаты: ограниченные области, сохранение регистра, повторные input-события и отсутствие таймера 500 мс. Подробности в [LEGACY.md](LEGACY.md). Публичный выпуск этой версии пока не выполнен.
+legacy corrections relative to the original 0.2.0 also change the results: limited areas, case retention, repeated input events and no timer 500 ms. [LEGACY.md](LEGACY.md). The public release of this version has not yet been completed.

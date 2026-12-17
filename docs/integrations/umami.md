@@ -1,21 +1,21 @@
 # Umami
 
-Проверено: 24 октября 2026 года. Статус: createUmamiReceiver реализован и экспортируется библиотекой, проверен с подставными клиентами; реальный SDK/панель этой версией ещё не подтверждены.
+Retrieved: October 24, 2026 Status: createUmamiReceiver implemented and exported by library, verified with mock clients; real SDK/panel by this version has not yet been confirmed.
 
-## Подключение и событие
+## Connection and event
 
-Основной подтверждённый путь — script с website ID из настроек сайта. [Подключение](https://docs.umami.is/docs/collect-data). Event API: `umami.track(name, properties)`; также доступен custom payload. В таблице event data указаны строки до 500 символов и объект до 50 свойств. [Функции и типы](https://docs.umami.is/docs/tracker-functions). Имя события ограничено 50 символами. [События](https://docs.umami.is/docs/track-events).
+The main confirmed path is script with website ID from the site settings. [Connection.](https://docs.umami.is/docs/collect-data). Event API: `umami.track(name, properties)`; also available custom payload. event data tables list rows up to 500 characters and an object up to 50 properties. [Functions and types](https://docs.umami.is/docs/tracker-functions). The name of the event is limited to 50 characters. [Events](https://docs.umami.is/docs/track-events).
 
-## Автоматический сбор и окружение
+## Automatic collection and environment
 
-Есть native data-umami-event, автоматические pageviews и настройки data-domains/data-before-send. Отключение auto-pageview отличается от полного auto-track. [Конфигурация](https://docs.umami.is/docs/tracker-configuration). Наш вывод: не оставлять native event-тег на действии, которое отправляется нашим адаптером; домены и разрешение отправки задавать явно.
+There's native data-umami-event, automatic pageviews, and data-domains/data-before-send settings. Disabling auto-pageview is different from a full auto-track. [The configuration.](https://docs.umami.is/docs/tracker-configuration). Our conclusion: do not leave the native event tag on the action that is sent by our adapter; domains and permission to send are specified explicitly.
 
-## Реализованный адаптер
+## Implemented adapter
 
-API и примеры: [ADAPTERS.md](../ADAPTERS.md). Настройки getClient/name/filter/transform; первый адаптер принимает плоские примитивные data, сохраняет boolean и проверяет лимиты имени/строк/числа свойств. Недоступный клиент отклоняет текущую отправку без скрытой очереди; следующий вызов может получить готовый SDK.
+API and examples: [ADAPTERS.md](../ADAPTERS.md)getClient/name/filter/transform settings; the first adapter takes flat primitive data, saves boolean, and checks the name/line/number limits of properties. An unavailable client rejects the current shipment without a hidden queue; the next call can get a ready-made SDK.
 
-Передавать готовый клиент и map события; не переносить домен ma-x.im и contact-click из пилота. Несколько независимых website-клиентов через один window.umami не подтверждены выбранными страницами: не объявлять такую возможность до SDK-теста. npm-клиент в первый набор не выбран.
+Transmit the finished client and map events; do not transfer the ma-x.im and contact-click domains from the pilot. Several independent website clients through one window.umami are not confirmed by the selected pages: do not declare this possibility until the SDK test. npm client in the first set is not selected.
 
-Документация функций не даёт нам основания обещать Promise-подтверждение серверного приёма. Readiness/тип результата проверить на зафиксированной версии скрипта; базовый адаптер не должен бесконечно ждать SDK. Локально — mock и исключение домена, перед отправкой — актуальный filter.
+The function documentation doesn't give us a reason to promise Promise-confirm server reception. Readiness/result type check on the fixed version of the script; the base adapter doesn't have to wait indefinitely for SDK. Locally mock and domain exclusion, prior to sending the actual filter.
 
-Приёмка: name/properties, лимиты, отсутствие native-дубля, поздний/отказавший клиент, изоляция dataLayer, затем событие в тестовой панели. Пилот: [отчёт](../SITE_PILOT.md).
+Acceptance: name/properties, limits, no native-double, late/failed client, dataLayer isolation, then event in the test panel. [report](../SITE_PILOT.md).

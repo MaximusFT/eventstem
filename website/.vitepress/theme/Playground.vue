@@ -35,27 +35,27 @@ onBeforeUnmount(() => tracker?.destroy());
 <template>
   <div class="playground">
     <p v-if="failure" role="alert">{{ failure }}</p>
-    <p v-if="!ready && !failure">Загрузка примера…</p>
-    <label>Цена <input id="demo-price" v-model="price" type="text" inputmode="decimal"></label>
-    <label><input id="demo-available" v-model="available" type="checkbox"> Товар доступен</label>
-    <label><input id="demo-off" v-model="disabled" type="checkbox"> Отключить сбор в карточке</label>
+    <p v-if="!ready && !failure">Loading example…</p>
+    <label>Price <input id="demo-price" v-model="price" type="text" inputmode="decimal"></label>
+    <label><input id="demo-available" v-model="available" type="checkbox"> Product available</label>
+    <label><input id="demo-off" v-model="disabled" type="checkbox"> Disable tracking in this card</label>
     <section id="demo-root" ref="root" data-track-root data-track-product-id="SKU-Demo" data-track-placement="page"
       :data-track-price="price" :data-track-available="String(available)" :data-track-off="disabled ? '' : null">
-      <strong>Карточка товара</strong>
+      <strong>Product card</strong>
       <div data-track-placement="card">
-        <button id="demo-action" :disabled="!ready" data-track-event="favorite_requested">В избранное</button>
-        <button id="demo-inspect" :disabled="!ready" @click="explain(root.querySelector('#demo-action'))">Объяснить без отправки</button>
+        <button id="demo-action" :disabled="!ready" data-track-event="favorite_requested">Add to favorites</button>
+        <button id="demo-inspect" :disabled="!ready" @click="explain(root.querySelector('#demo-action'))">Inspect without sending</button>
       </div>
       <section id="nested-root" data-track-root data-track-product-id="SKU-Nested" data-track-price="7.5">
-        <strong>Вложенный root</strong>
-        <button id="nested-action" :disabled="!ready" data-track-event="favorite_requested">Действие внутри</button>
-        <button id="nested-inspect" :disabled="!ready" @click="explain(root.querySelector('#nested-action'))">Объяснить вложенный root</button>
+        <strong>Nested root</strong>
+        <button id="nested-action" :disabled="!ready" data-track-event="favorite_requested">Nested action</button>
+        <button id="nested-inspect" :disabled="!ready" @click="explain(root.querySelector('#nested-action'))">Inspect nested root</button>
       </section>
     </section>
-    <h3>Inspect: событие, граница, источники и получатели</h3>
+    <h3>Inspect: event, boundary, sources and receivers</h3>
     <pre id="demo-inspection">{{ JSON.stringify(inspection, null, 2) }}</pre>
-    <h3>Вызовы двух локальных получателей</h3>
-    <button id="demo-clear" @click="deliveries = []">Очистить журнал</button>
+    <h3>Calls to two local receivers</h3>
+    <button id="demo-clear" @click="deliveries = []">Clear log</button>
     <pre id="demo-deliveries">{{ JSON.stringify(deliveries, null, 2) }}</pre>
   </div>
 </template>

@@ -42,7 +42,7 @@ test('Router navigation, return and browser back recreate the root without dupli
   await page.locator('#change-product').click();
   await page.locator('#favorite').click();
   const oldButton = await page.locator('#favorite').elementHandle();
-  await page.getByRole('link', { name: 'О примере', exact: true }).click();
+  await page.getByRole('link', { name: 'About this demo', exact: true }).click();
   await expect(page).toHaveURL(/\/about$/);
   await expect(page.locator('#product')).toHaveCount(0);
   expect(await oldButton.evaluate(button => !button.isConnected && !!button.closest('[data-track-root]'))).toBe(true);
@@ -50,8 +50,8 @@ test('Router navigation, return and browser back recreate the root without dupli
   await page.goBack();
   await expect(page).toHaveURL(/\/shop$/);
   await page.locator('#favorite').click();
-  await page.getByRole('link', { name: 'О примере', exact: true }).click();
-  await page.getByRole('link', { name: 'Магазин', exact: true }).click();
+  await page.getByRole('link', { name: 'About this demo', exact: true }).click();
+  await page.getByRole('link', { name: 'Shop', exact: true }).click();
   await page.locator('#favorite').click();
   await expect.poll(() => events(page)).toEqual([
     event('SKU-B', 0, false), event('SKU-A', 12.5, true), event('SKU-A', 12.5, true),

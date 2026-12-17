@@ -1,10 +1,10 @@
-# Сборка и проверка сайта документации
+# Building and verifying the documentation site
 
-Сайт на VitePress 1.6.4 опубликован: [maximusft.github.io/google-events](https://maximusft.github.io/google-events/). Руководства редактируются в docs; оформление и конфигурация — в website. Сгенерированное дерево не является источником контента. npm-пакет 0.3.0 остаётся кандидатом и не опубликован.
+The [EventStem site](https://maximusft.github.io/eventstem/) uses VitePress 1.6.4. Edit guides in `docs` and theme code in `website`. Generated files are overwritten on build. The npm package is still a 0.4.0 candidate.
 
-## Локальный запуск
+## Local launch
 
-Из корня репозитория:
+From the root of the repository:
 
 ```sh
 npm ci
@@ -12,9 +12,9 @@ npm run docs:build
 npm run docs:preview
 ```
 
-Откройте `http://127.0.0.1:5190/`. Сборка устанавливает зависимости генератора через отдельный website/package-lock.json, собирает JavaScript библиотеки для playground и создаёт `website/.vitepress/dist`. Ей не нужны SDK, аналитические аккаунты или Angular-зависимости. Обычный dist библиотеки и существующие демо сохраняются.
+Open up `http://127.0.0.1:5190/`. Build sets the generator dependencies through a separate website/package-lock.json, assembles JavaScript libraries for playground, and creates `website/.vitepress/dist`. . . It doesn't need SDK, analytics accounts, or Angular dependencies. Normal dist libraries and existing demos are saved.
 
-Для подпути перед сборкой задайте DOCS_BASE. PowerShell:
+For the path before assembly, set DOCS_BASE . PowerShell :
 
 ```powershell
 $env:DOCS_BASE = '/my-project/'
@@ -22,48 +22,48 @@ npm run docs:build
 npm run docs:preview
 ```
 
-На POSIX: `DOCS_BASE=/my-project/ npm run docs:build`. После смены пути пересоберите HTML; preview читает base из build-info.json. Поддерживаются `/` и абсолютный подпуть из букв, цифр, `_`, `-` и `/` с завершающим слешем. Домен и GitHub-owner не зашиты в навигацию. URL содержат `.html`: статический хост должен обслуживать существующие файлы напрямую.
+On POSIX: `DOCS_BASE=/my-project/ npm run docs:build`. Reassemble HTML after changing paths; preview reads base from build-info.json. Supports `/` and an absolute subpath of letters, numbers, `_`, `-` and `/` with the finishing slash. Domain and GitHub-owner are not sewn into navigation. URL contains `.html`: a static host must serve existing files directly.
 
-## Что проверяется
+## What's being tested
 
 ```sh
 npm run docs:check
 ```
 
-Команда собирает два варианта: `/` и `/relocated/project/`. Проверяются локальные ссылки, якоря и assets в HTML; отсутствующая цель или выход из base завершают проверку ошибкой. Для браузерных проверок нужен установленный Edge на Windows либо Chromium Playwright на Linux (`npx playwright install --with-deps chromium`). Проверяются прямое открытие/перезагрузка раздела, поиск, отображение версии, mobile menu и ширина страницы, сбор/inspect/валидация/маппинг playground. Внешние сервисы поиска и аналитики не нужны.
+The command builds two options: `/` and `/relocated/project/`. Local links, anchors, and assets in HTML are checked; missing target or exit from base completes the verification by error. Browser checks require installed Edge on Windows or Chromium Playwright on Linux (`npx playwright install --with-deps chromium`). Direct open/reboot partition, search, display version, mobile menu and page width, collection/inspect/validation/mapping playground. External search and analytics services are not needed.
 
-Отдельный workflow Documentation проверяет сайт на push в main и pull request. Он не запускает публикацию. Проверки SDK-контрактов библиотеки остаются в основном workflow; актуальность внешних URL не блокирует локальную сборку сайта.
+A separate workflow Documentation verifies the site on push in main and pull request. It does not run the publication. SDK library contracts checks remain mostly workflow; the relevance of external URL does not block local site build.
 
-## Структура и переносимость
+## Structure and portability
 
-- docs — канонические Markdown-страницы и исходные данные замеров; они остаются в npm tarball.
-- website/.vitepress — конфигурация, тема и playground, отдельный lock-файл находится в website.
-- website/content (включая content/public) — пересоздаваемые копии руководств, страниц репозитория и нужных примеров/готового JS; их нельзя править вручную.
-- website/.vitepress/dist — готовый статический сайт; dist-subpath — вторая сборка только для проверки переноса.
+- docs is the canonical Markdown pages and the initial measurement data; these remain in npm tarball.
+- website/.vitepress – configuration, theme and playground, a separate lock file is in website.
+- website/content (including content/public) – Recreated copies of manuals, repository pages, and examples/ready-made JS; these cannot be manually edited.
+- website/.vitepress/dist is a ready-made static site; dist-subpath is a second build only for port checking.
 
-Корневые README, ROADMAP и PROJECT_PLAN также преобразуются в страницы, поэтому исторические относительные ссылки сохраняют смысл. Ссылки на примеры Angular/React ведут на локальные текстовые исходники в assets. Сайт, кэш генератора и его зависимости не добавляются в npm-пакет библиотеки. Локальный поиск включён в сборку, сторонние fonts/CDN и аналитические SDK не подключены.
+Root README, ROADMAP, and PROJECT_PLAN are also converted to pages, so historical relative references retain meaning. Links to examples of Angular/React lead to local text sources in assets. Site, generator cache, and dependencies are not added to the npm library package. Local search is included in the build, third-party fonts/CDN and analytical SDK are not connected.
 
-## Подготовка публикации
+## Preparation of the publication
 
-При выборе GitHub Pages задайте base по фактическому адресу: `/` для корня домена или `/<repository>/` для project site. Перенос репозитория требует нового base и пересборки, без правок исходных руководств. Содержимое website/.vitepress/dist можно разместить на другом статическом хосте с тем же base.
+When selecting GitHub Pages, specify base at the actual address: `/` for the root of the domain or `/<repository>/` for the project site. Repository transfer requires a new base and reassembly, without editing the original manuals. website/.vitepress/dist content can be hosted on another static host with the same base.
 
-Публикацию выполняет отдельный workflow `Publish documentation` (pages.yml): push в main или ручной workflow_dispatch на default branch. Сначала проходят проверки библиотеки/пакета и документации, затем configure-pages получает base_path из настроек Pages и выполняется отдельная сборка для этого адреса. Права pages:write/id-token:write есть только у deploy job с environment github-pages; PR не запускает развёртывание. Параллельные публикации выполняются по очереди.
+The publication is performed by a separate workflow `Publish documentation` (pages.yml): push in main or manual workflow_dispatch on default branch. First, the library/package and documentation are checked, then configure-pages receives base_path from the Pages settings and a separate build is performed for this address. pages rights: write/id-token : write is only available in deploy job with environment github-pages; PR does not run the deployment. Parallel publications are done in turn.
 
-В настройках репозитория должен быть выбран Pages → Source → GitHub Actions; включение Pages требует прав владельца/администратора. Workflow не меняет источник публикации и custom domain самостоятельно. После загрузки артефакта deploy-pages возвращает фактический page_url; verify job проверяет прямые ссылки, поиск, mobile menu, исходники и playground именно на нём. Официальные инструкции: [GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages), [VitePress deploy и base](https://vitepress.dev/guide/deploy).
+Pages → Source → GitHub Actions should be selected in the repository settings; enabling Pages requires owner/administrator rights. Workflow does not change the source of the publication and custom domain itself. After downloading the artifact, deploy-pages returns the actual page_url; verify job checks direct links, search, mobile menu, source and playground on it. [GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages), [VitePress deploy and base](https://vitepress.dev/guide/deploy).
 
-Повторная проверка опубликованного адреса в PowerShell:
+Re-check the published address in PowerShell:
 
 ```powershell
 $env:DOCS_URL = 'https://your-host/your-project/'
 npx playwright test --config playwright.docs.config.mjs
 ```
 
-В этом режиме локальный сервер не запускается. До успешного deploy и проверки фактического публичного URL статус публикации не считается подтверждённым.
+In this mode, the local server does not start. Until deploy is successful and the actual public URL is verified, the publication status is not considered confirmed.
 
-## Приёмка первой публикации
+## Acceptance of first publication
 
-24 октября 2026 года: Pages включён в режиме workflow, HTTPS enforced. [PR №1](https://github.com/MaximusFT/google-events/pull/1) слит обычным merge в main, коммит 8934f87. [Первый запуск публикации](https://github.com/MaximusFT/google-events/actions/runs/40095372492) успешно завершил build, deploy и verify.
+October 24, 2026: Pages is turned on in workflow mode, HTTPS enforced. [PR №1](https://github.com/MaximusFT/eventstem/pull/1) fused conventional merge to main, commit 8934f87. [First launch of publication](https://github.com/MaximusFT/eventstem/actions/runs/40095372492) Successfully completed build, deploy and verify.
 
-Проверки перед слиянием прошли на Node 22/24: 74 теста, типы и чистая установка пакета, 17 общих браузерных сценариев и 3 Angular AOT/Router/lifecycle. Проверка сайта прошла в корне и перенесённом подпути: 6 браузерных сценариев и 1488 локальных ссылок/assets/якорей в каждой сборке этого коммита.
+The pre-merger checks were on Node 22/24: 74 tests, package types and clean installation, 17 common browser scripts and 3 Angular AOT/Router/lifecycle. The site was checked at the root and moved subpath: 6 browser scripts and 1,488 local links/assets/anchors in each build of this commit.
 
-На фактическом публичном URL прошли три сценария: прямой URL с перезагрузкой и поиск на русском/английском, скачивание исходника React, playground (источники, mapping, 0/false, валидация и вложенный root), мобильное чтение и меню. Приёмка выполнена Chromium в CI и повторно Edge на локальной машине. Настройки защиты ветки не изменялись. Реальные аналитические панели и публикация пакета этим отчётом не подтверждаются.
+The actual public URL went through three scenarios: direct URL with a reboot and search in Russian/English, source download React, playground (sources, mapping, 0/false, validation and nested root), mobile reading and menu. Receiving Chromium in CI and re-Edge on the local machine. Branch protection settings have not changed. Real analytics dashboards and package publication are not confirmed by this report.

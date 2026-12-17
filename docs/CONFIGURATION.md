@@ -1,34 +1,34 @@
-# Конфигурация, маппинг и независимые экземпляры
+# Configuration, mapping and independent instances
 
-Этап 4, 24 октября 2026 года. Используется API кандидата 0.3.0. Нового языка настроек нет: общие правила задаются schema/events, маршрутизация — filter, формат сервиса — transform его получателя.
+In 0.4.0, `schema` and `events` define shared field rules. Each receiver uses `filter` to select events and `transform` to map them to its service format.
 
-## 1. Какие настройки за что отвечают
+## 1. What settings are responsible for
 
-| Уровень | Настройки | Что не входит в его ответственность |
+| Layer | Settings | Outside its scope |
 | --- | --- | --- |
-| DOM-сбор | root, automatic, capture, служебная data-track-разметка | Настройки SDK и бизнес-имена полей |
-| Нейтральные поля | schema, events, attribute, type, required | Формат конкретного SDK |
-| Ручное событие | name, trigger, properties overrides | Глобальная перенастройка экземпляра |
-| Выбор назначения | Уникальное name получателя и его filter | Инициализация аккаунта сервиса |
-| Формат назначения | Синхронный transform в callback/dataLayer | Изменение payload другого получателя |
-| Доставка | send, onError, flush | Подтверждение панели, retries и загрузка SDK без явной политики |
+| DOM - collection | root, automatic, capture, service data-track - markup | SDK Settings and Business Field Names |
+| Neutral fields | schema, events, attribute, type, required | Format of a specific SDK |
+| Manual event | name, trigger, properties overrides | Global reconfiguration of the instance |
+| Choice of appointment | The receiver's unique name and its filter | Initialization of the service account |
+| Format of appointment | Synchronous transform in callback/dataLayer | Changing payload to another receiver |
+| Delivery | send, onError, flush | Panel Confirmation, retries, and SDK boot without explicit policy |
 
-Конфигурация schema/events/receivers фиксируется при создании нейтрального tracker. Перенастройку выполняйте созданием нового экземпляра с очисткой старого. Исключения: start(otherRoot) меняет корень, а filter может читать актуальное состояние разрешения отправки из замыкания. При изменении такого состояния трекер пересоздавать не нужно.
+schema/events/receivers configuration is fixed when you create a neutral tracker. Reconfigure with a new instance to clean the old one. Exceptions: start (otherRoot) changes the root, and filter can read the current send-out-of-circuit permission state.
 
-## 2. Порядок и приоритеты
+## Order and priorities
 
-1. Итоговое имя: явный override trackElement, иначе data-track-event. Для track имя всегда передаёт приложение.
-2. Schema: общая схема дополняется `events[итоговое имя]`. Определение совпавшего поля заменяется **целиком**: type, attribute и required не объединяются по отдельности.
-3. Источник поля: alias attribute из выбранной схемы либо нормализация data-track-имени. Среди предков ближайшее значение побеждает; потомки action не добавляют его свойства.
-4. Ручные properties перекрывают собранные значения. Затем выполняются типизация и валидация итоговой схемой. Триггер override также приоритетнее DOM.
-5. Каждому получателю передаётся отдельная копия валидного события. Его filter принимает решение **до** его transform; фильтр работает с нейтральными, а не SDK-именами.
-6. Transform формирует только payload этого назначения; send получает результат transform. Фильтр и transform синхронные, send может возвращать `Promise<void>`.
+1. The final name is clearly override trackElement, otherwise data-track-event. For track, the name always conveys the app.
+2. Schema: the general scheme is supplemented by `events[resolved name]`. The definition of the matching field is replaced by **whole**: type, attribute and required are not combined separately.
+3. Field source: alias attribute from the chosen circuit, or normalization of the data-track name. Among ancestors, the nearest value wins; descendants of action do not add its properties.
+4. Manual propertiess override the collected values, then type and validate the final circuit, and trigger override also prioritizes DOM.
+5. Each receiver is given a separate copy of the valid event. Its filter decides **to** its transform; the filter works with neutral names, not SDK.
+6. Transform forms only payload of this destination; send gets the result transform. The filter and transform are synchronous, send can return `Promise<void>`.
 
-Ручные properties используют логические имена полей; attribute применяется к DOM, а не переименовывает ключи ручного payload. Нейтральные properties остаются плоскими. Transform может собрать вложенную SDK-структуру, в том числе items-массив для ecommerce, но требования к ней проверяет конкретный адаптер, а не схема нейтрального события. Это не означает автоматическую готовность ecommerce для любого SDK.
+Manual properties uses logical field names; attribute applies to DOM rather than renaming manual payload keys. Neutral properties remains flat. Transform can assemble a nested SDK structure, including an items array for ecommerce, but the requirements for it are checked by a specific adapter, not a neutral event circuit.
 
-Отдельного общего transform перед валидацией/маршрутизацией сейчас нет. Общую чистую функцию можно явно вызвать из нескольких transforms; она не должна менять входное событие. Если требуется изменить само нейтральное событие, используйте явные ручные overrides, проходящие валидацию. Не смешивайте такую нормализацию с переименованием для одного сервиса.
+There is no separate common transform before validation/routing. The general clean function can be explicitly invoked from multiple transformss; it should not change the input event. If you want to change the neutral event itself, use explicit manual overridess validating. Don't mix this normalization with renaming for one service.
 
-Пример замены определения целиком:
+Example of replacing the definition in its entirety:
 
 ```js
 const tracker = createTracker({
@@ -38,53 +38,53 @@ const tracker = createTracker({
 });
 ```
 
-Для preview поле amount — необязательная строка с исходным data-track-amount. Required и alias общей схемы не сохраняются. Data-track-total без отдельного определения становится обычным неизвестным полем total. Schema пока не является списком разрешённых полей: все допустимые явно размеченные data-track-поля по-прежнему собираются.
+For preview, the amount field is an optional string with the original data-track-amount. Required and alias of the general scheme are not stored. Data-track-total without a separate definition becomes the usual unknown field total. Schema is not yet a list of allowed fields: all permissible explicitly marked data-track fields are still collected.
 
-## 3. Отсутствие, неверные значения и коллизии
+## 3. Absence, incorrect values and collisions
 
-- Отсутствующее обязательное поле или неверное обязательное значение блокирует событие. Необязательное неверное значение исключается с issue. Значение предка не используется для маскировки ошибки ближайшего значения.
-- Пустая необязательная строка, число 0 и boolean false сохраняются. Null/undefined/массивы/объекты не являются допустимыми нейтральными значениями.
-- Повтор одного исходного атрибута на разных предках — обычное nearest-wins наследование, а не конфликт.
-- Два **разных атрибута одного элемента**, разрешившиеся в один логический ключ через alias/нормализацию, дают блокирующую `ambiguous-field`. От порядка HTML-атрибутов не должен зависеть отправленный payload. Один issue создаётся на поле/элемент; источники остаются доступны в inspect, но для отклонённого неоднозначного поля нельзя считать fields.value выбранным корректным значением.
+- A missing mandatory field or an incorrect mandatory value blocks the event. An optional incorrect value is excluded from issue. The ancestor value is not used to mask a near-term error.
+- The empty optional string, the number 0 and boolean false are stored. Null/undefined /arrays/objects are not acceptable neutral values.
+- Repeating a single attribute on different ancestors is a common nearest-wins inheritance, not a conflict.
+- Two **different attributes of the same element**, resolved into the same logical key via alias/normalization, give a blocking `ambiguous-field`. The order of HTML attributes should not depend on the sent payload. One issue is created on the field/element; the sources remain available in inspect, but for the rejected ambiguous field, fields.value cannot be considered the chosen correct value.
 
-Пример конфликта при schema `item_id: { type: 'string', attribute: 'data-track-sku' }`:
+An example of a conflict at schema `item_id: { type: 'string', attribute: 'data-track-sku' }`:
 
 ```html
 <button data-track-root data-track-event="open"
-        data-track-sku="A" data-track-item-id="B">Открыть</button>
+        data-track-sku =" A "data-track-item-id =" B ">Open</button >
 ```
 
-Результат: event=false, issue ambiguous-field с field=item_id, доставка не запускается. Явный properties override не скрывает ошибку такой разметки; исправьте атрибуты или используйте полностью ручной track без DOM-сбора. Если эти источники расположены на разных предках, действует ближайший источник: alias не даёт более далёкому узлу дополнительный приоритет.
+The result is: event = false, issue ambiguous-field with field = item_id, the delivery does not start. The explicit properties override does not hide the error of such markup; fix the attributes or use the fully manual track without DOM collection. If these sources are located on different ancestors, the nearest source is: alias does not give the more distant node additional priority.
 
-Коллизии в payload конкретного сервиса решаются его transform явно. В примере ниже item_id берётся из product_id и заменяет одноимённое входное свойство. Это правило конкретного назначения, а не новая универсальная семантика ядра. Неподдерживаемые SDK-поля не должны молча становиться ограничениями всех остальных получателей.
+The collisions in payload of a particular service are solved by its transform explicitly. In the example below, item_id is taken from product_id and replaces the input property of the same name. It's a specific purpose rule, not a new universal core semantics. Unsupported SDK fields should not be tacitly the limitations of all other receivers.
 
-## 4. Три рабочие конфигурации
+## 4. Three working configurations
 
-Исполняемый исходник: `examples/configuration.mjs` в репозитории и tarball. Он использует относительный импорт собранной библиотеки; при копировании в приложение замените `../dist/index.js` на `@maximusft/google-events`. Это примеры, не новые публичные фабрики пакета и не готовые GA4/Umami SDK-адаптеры. Внешние send-функции предоставляет приложение.
+Executable source: `examples/configuration.mjs` in the repository and tarball. It uses relative imports of the collected library; when copying to an application, replace `../dist/index.js` with `eventstem`. These are examples, not new public package factories or ready-made GA4/Umami SDK adapters. External send functions are provided by the application.
 
-Общая HTML-карточка:
+General HTML card:
 
 ```html
 <section data-track-root data-track-product-id="SKU-AbC" data-track-price="0" data-track-available="false">
-  <button data-track-event="favorite_requested">В избранное</button>
+  <button data-track-event="favorite_requested">Add to favorites</button>
 </section>
 ```
 
-### Один сервис
+### One service
 
-Фабрика примера `createSingleReceiverTracker(root, send, isAllowed?)` создаёт один callback-получатель analytics. Send получает нейтральное событие с типизированными price=0 и available=false. Запуск/очистка — tracker.start()/destroy(), повторный start не добавляет второй набор слушателей.
+The example factory `createSingleReceiverTracker(root, send, isAllowed?)` creates one callback receiver analytics. Send receives a neutral event with typed price=0 and available=false. Start/clean up tracker.start()/destroy(), the repeat start does not add a second set of listeners.
 
 ```js
 const tracker = createSingleReceiverTracker(document, sendToAnalytics, () => analyticsAllowed);
 tracker.start();
-// При размонтировании: tracker.destroy().
+// When unmounting: tracker.destroy().
 ```
 
-Если send не требует преобразования, transform не нужен. Выбор внешнего SDK остаётся внутри send/его адаптера, а не внутри DOM-коллектора.
+If send doesn't require conversion, transform doesn't. The choice of an external SDK stays inside the send adapter, not inside the DOM collector.
 
-### Два сервиса с разными форматами
+### Two services with different formats
 
-`createMultiReceiverTracker(root, { primary, secondary }, isAllowed?)` создаёт один коллектор и два получателя:
+`createMultiReceiverTracker(root, { primary, secondary }, isAllowed?)` creates one collector and two receivers:
 
 ```js
 const tracker = createMultiReceiverTracker(document, {
@@ -94,18 +94,18 @@ const tracker = createMultiReceiverTracker(document, {
 tracker.start();
 ```
 
-| Получатель | Filter | Mapping для favorite_requested |
+| Receiver | Filter | Mapping for favorite_requested |
 | --- | --- | --- |
-| primary | Разрешение и имя favorite_requested/favorite_added | `{ event: 'wishlist_click', params: { price: 0, available: false, item_id: 'SKU-AbC' } }` |
-| secondary | Только разрешение | `{ name: 'favorite_requested', data: { product_id: 'SKU-AbC', price: 0, available: false } }` |
+| primary | Permission and name favorite_requested/favorite_added | `{ event: 'wishlist_click', params: { price: 0, available: false, item_id: 'SKU-AbC' } }` |
+| secondary | Only permission. | `{ name: 'favorite_requested', data: { product_id: 'SKU-AbC', price: 0, available: false } }` |
 
-Filter primary сравнивает исходное имя favorite_requested; wishlist_click существует только после его transform. Остальные валидные события идут secondary. Оба фильтра читают функцию isAllowed при каждой отправке, включая ручную; разрешение не записывается в DOM или snapshot. Это разрешение только наших маршрутов, не управление autocapture/pageviews SDK.
+Filter primary compares the original name favorite_requested; wishlist_click exists only after its transform. The rest of the valid events go secondary. Both filters read the isAllowed function every time they send, including manual; the resolution is not written in DOM or snapshot. It's only our route resolution, not autocapture/pageviews SDK control.
 
-Исходное событие и payload secondary не меняются, даже если send primary меняет свою копию. Для двух проектов одного SDK передавайте разные подготовленные SDK-клиенты, если сам сервис поддерживает эту модель. Имена получателей уникальны внутри одного трекера, но не являются SDK project ID.
+The original event and payload secondary do not change, even if the send primary changes its copy. For two projects of the same SDK, transfer different prepared SDK clients if the service itself supports this model. The receiver names are unique within the same tracker, but are not the SDK project ID.
 
-### Две изолированные области
+### Two isolated areas
 
-`createIsolatedTrackers(leftRoot, rightRoot, { left, right }, isAllowed?)` создаёт независимые трекеры на двух непересекающихся Element-корнях. Каждый имеет свою доставку и lifecycle; destroy левого не отключает правый. Одинаковое имя analytics в разных экземплярах допустимо.
+`createIsolatedTrackers(leftRoot, rightRoot, { left, right }, isAllowed?)` creates independent trackers on two non-intersecting Element roots. Each has its own delivery and lifecycle; destroy on the left does not disable the right one. The same name analytics is acceptable in different instances.
 
 ```js
 const trackers = createIsolatedTrackers(leftRoot, rightRoot, {
@@ -114,23 +114,23 @@ const trackers = createIsolatedTrackers(leftRoot, rightRoot, {
 });
 trackers.left.start();
 trackers.right.start();
-// Очистка каждой области: trackers.left.destroy() / trackers.right.destroy().
+// Clean each area: trackers.left.destroy()/trackers.right.destroy().
 ```
 
-В этих фрагментах send-функции, Element-корни и актуальную переменную analyticsAllowed предоставляет приложение; фабрики импортируются из скопированного файла примеров.
+In these fragments, send functions, Element roots, and the actual variable analyticsAllowed provides an application; factories are imported from a copied example file.
 
-Корни выбирает приложение. Если области вложены/пересекаются, оба трекера могут обработать один клик. Фабрика примера не выполняет скрытой дедупликации и не гарантирует независимость пересекающихся областей. Для одного действия в два сервиса используйте предыдущий сценарий с двумя receivers.
+Roots select the application. If the areas are nested/crossed, both trackers can handle one click. The example factory does not perform hidden deduplication and does not guarantee the independence of the overlapping areas. For one action in two services, use the previous scenario with two receivers.
 
-## 5. Отладка и границы доставки
+## 5. Debugging and delivery boundaries
 
-Inspect показывает источники, перекрытия и issues, а receivers — выбор именованных получателей. Selected=false без error означает отрицательный результат filter, selected=false с error — ошибку фильтра. Preview не вызывает transform/send: SDK-payload заранее не вычисляется, а во время отправки filter проверяется ещё раз.
+Inspect shows the sources, overlaps and issues, and receivers shows the choice of named receivers. Selected = false without error means a negative result filter, selected = false with error is a filter error. Preview does not call transform/send : SDK-payload is not calculated in advance, and during sending filter is checked again.
 
-`onDiagnostic` сообщает проблемы сборки/валидации, `onError` — ошибку конкретного получателя и phase filter/send (transform входит в send). Успешно собранный payload не подтверждает отправку. Flush ждёт уже начатые send, не подтверждает панель и не очищает внутреннюю очередь SDK.
+`onDiagnostic` reports build/validation problems, `onError` reports receiver-specific error, and phase filter/send (transform is part of send). A successfully assembled payload doesn't confirm sending. Flush waits for sends already started, doesn't confirm the panel, and doesn't clear the SDK's internal queue.
 
-По умолчанию остаётся dataLayer. Явный receivers заменяет этот default полностью; receivers=[] означает сбор без доставки. Callback/DOM-сборщики не загружают SDK. Полный контракт: [CONTRACT.md](CONTRACT.md), особенности сервисов: [каталог интеграций](integrations/README.md).
+The default is dataLayer. Explicit receivers replaces this default completely; receivers =[] Callback/DOM collectors don't load SDK. [CONTRACT.md](CONTRACT.md), features of services: [catalogue](integrations/README.md).
 
-## 6. Проверка и следующий шаг
+## 6.Verification and the next step
 
-`test/configuration.test.mjs` запускает именно фабрики примера: один получатель, разные mapping/маршруты, изменение разрешения, повторный start, очистка и независимые области. Дополнительные сценарии проверяют per-event приоритет и конфликт атрибутов в обоих порядках. Ошибки и асинхронная изоляция получателей также покрываются существующими тестами доставки.
+`test/configuration.test.mjs` runs the example factories: single receiver, different mapping/routes, resolution change, re-start, cleanup and independent areas. Additional scenarios test per-event priority and attribute conflict in both orders. Errors and asynchronous isolation of receivers are also covered by existing delivery tests.
 
-Отдельные адаптеры GA4/GTM/Umami реализованы следующим этапом: [API и ограничения](ADAPTERS.md). Глобальный transform, allowlist, асинхронный filter и автоматическая дедупликация на этапе конфигурации не добавлялись.
+The individual GA4/GTM/Umami adapters are implemented in the following step: [API and limitations](ADAPTERS.md). Global transform, allowlist, asynchronous filter, and automatic deduplication were not added during the configuration phase.

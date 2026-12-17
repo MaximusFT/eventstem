@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import type { TrackEvent } from '@maximusft/google-events';
+import type { TrackEvent } from 'eventstem';
 
 /** A local receiver, shared across routes; no SDK or network is involved. */
 @Injectable({ providedIn: 'root' })

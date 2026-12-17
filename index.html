@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Наследование контекста событий</title>
+  <title>Event context inheritance</title>
   <style>
     body { max-width: 960px; margin: 40px auto; padding: 0 20px; font: 16px/1.5 system-ui; color: #202630; }
     section { border: 1px solid #ccc; border-radius: 12px; padding: 24px; }
@@ -16,41 +16,41 @@
   </style>
 </head>
 <body>
-  <p><a href="/neutral.html">Нейтральная разметка, типы полей и Inspect</a></p>
-  <h1>Один товар, три кнопки</h1>
-  <p>Данные товара заданы на секции, расположение — на блоках, действие — на кнопках. Нажмите на любую кнопку и сравните события.</p>
-  <section data-gtm-event data-ecomm-product-id="SKU-AbC" data-ecomm-product-name="Кроссовки City"
+  <p><a href="/neutral.html">Service-independent markup, field types and inspection</a></p>
+  <h1>One product, three buttons</h1>
+  <p>The section defines the product, each block defines the placement and each button defines the action. Click the buttons to compare events.</p>
+  <section data-gtm-event data-ecomm-product-id="SKU-AbC" data-ecomm-product-name="City sneakers"
            data-ecomm-product-sale-price="129.90" data-gtm-category="Shoes">
-    <h2>Кроссовки City — 129,90 EUR</h2>
+    <h2>City sneakers — EUR 129.90</h2>
     <div class="placements">
       <div data-gtm-link-place="title">
-        <p>Возле заголовка</p>
+        <p>By the title</p>
         <button data-event="favorite_add" data-ecomm-event-name="add">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 2 10C-2 1 9-2 12 5 15-2 26 1 22 10Z" fill="currentColor"/></svg>
-          В избранное
+          Add to favorites
         </button>
       </div>
       <div data-gtm-link-place="modal">
-        <p>Блок с placement = modal</p>
-        <button data-event="favorite_add" data-ecomm-event-name="add">В избранное</button>
+        <p>Block with placement = modal</p>
+        <button data-event="favorite_add" data-ecomm-event-name="add">Add to favorites</button>
       </div>
       <div data-gtm-link-place="description">
-        <p>После описания</p>
-        <button data-event="favorite_add" data-ecomm-event-name="add">В избранное</button>
+        <p>After the description</p>
+        <button data-event="favorite_add" data-ecomm-event-name="add">Add to favorites</button>
       </div>
     </div>
-    <p><label><input type="checkbox" data-gtm-link-label="Уведомлять о наличии" /> Уведомлять о наличии</label></p>
+    <p><label><input type="checkbox" data-gtm-link-label="Notify me when available" /> Notify me when available</label></p>
   </section>
-  <h2>Одно действие — два получателя</h2>
-  <p>dataLayer получает исходное событие, callback — данные избранного в другом формате. Checkbox отправляется только в dataLayer.</p>
-  <p><label><input id="simulate-error" type="checkbox" /> Имитировать ошибку callback: dataLayer продолжит получать события</label></p>
-  <button id="clear">Очистить</button>
+  <h2>One action, two receivers</h2>
+  <p>dataLayer gets the original event. The callback gets favorites in a custom format. Only dataLayer receives checkbox changes.</p>
+  <p><label><input id="simulate-error" type="checkbox" /> Simulate a callback failure while dataLayer keeps receiving events</label></p>
+  <button id="clear">Clear</button>
   <div class="deliveries">
-    <div><h3>dataLayer</h3><pre id="output" aria-live="polite">Пока нет событий.</pre></div>
-    <div><h3>Callback</h3><pre id="callback-output" aria-live="polite">Пока нет событий.</pre></div>
+    <div><h3>dataLayer</h3><pre id="output" aria-live="polite">No events yet.</pre></div>
+    <div><h3>Callback</h3><pre id="callback-output" aria-live="polite">No events yet.</pre></div>
   </div>
-  <h3>Ошибки получателей</h3>
-  <pre id="errors" aria-live="polite">Ошибок нет.</pre>
+  <h3>Receiver errors</h3>
+  <pre id="errors" aria-live="polite">No errors.</pre>
   <script type="module">
     import { createGoogleEvents, createDataLayerReceiver, createCallbackReceiver } from '/src/index.ts';
     const callbackEvents = [];
@@ -66,7 +66,7 @@
             properties: { productId: event.ecommerce?.['product-id'], placement: event.data['link-place'] },
           }),
           send: (payload) => {
-            if (document.getElementById('simulate-error').checked) throw new Error('Демонстрационная ошибка callback');
+            if (document.getElementById('simulate-error').checked) throw new Error('Simulated callback failure');
             callbackEvents.push(payload);
           },
         }),
@@ -79,9 +79,9 @@
     window.dataLayer = [];
     const output = document.getElementById('output');
     const refresh = () => queueMicrotask(() => {
-      output.textContent = window.dataLayer.length ? JSON.stringify(window.dataLayer, null, 2) : 'Пока нет событий.';
-      document.getElementById('callback-output').textContent = callbackEvents.length ? JSON.stringify(callbackEvents, null, 2) : 'Пока нет событий.';
-      document.getElementById('errors').textContent = errors.length ? JSON.stringify(errors, null, 2) : 'Ошибок нет.';
+      output.textContent = window.dataLayer.length ? JSON.stringify(window.dataLayer, null, 2) : 'No events yet.';
+      document.getElementById('callback-output').textContent = callbackEvents.length ? JSON.stringify(callbackEvents, null, 2) : 'No events yet.';
+      document.getElementById('errors').textContent = errors.length ? JSON.stringify(errors, null, 2) : 'No errors.';
     });
     for (const type of ['click', 'change', 'focusout']) document.addEventListener(type, refresh);
     document.getElementById('clear').addEventListener('click', () => {

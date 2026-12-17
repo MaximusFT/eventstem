@@ -12,7 +12,7 @@ tracker.start();
 document.querySelector('#add').addEventListener('click', () => {
   const button = document.createElement('button');
   button.setAttribute('data-track-event', 'dynamic_requested');
-  button.textContent = 'Динамическое действие';
+  button.textContent = 'Dynamic action';
   document.querySelector('#dynamic').append(button);
 });
 document.querySelector('#stop').addEventListener('click', () => tracker.destroy());

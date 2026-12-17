@@ -86,11 +86,11 @@ test('legacy demo remains operational', async ({ page }) => {
 
 test('React StrictMode does not duplicate sends and dynamic buttons inherit product context', async ({ page }) => {
   await page.goto('/react.html');
-  await page.getByRole('button', { name: 'У заголовка' }).click();
+  await page.getByRole('button', { name: 'By the title' }).click();
   await expect(page.locator('#react-events')).toContainText('SKU-React');
   expect(await page.evaluate(() => window.dataLayer.length)).toBe(1);
   await page.locator('#show-footer').check();
-  await page.getByRole('button', { name: 'В конце карточки' }).click();
+  await page.getByRole('button', { name: 'At the bottom of the card' }).click();
   const events = JSON.parse(await page.locator('#react-events').textContent());
   expect(events).toHaveLength(2);
   expect(events[1].properties.placement).toBe('footer');

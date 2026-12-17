@@ -1,17 +1,17 @@
 # Legacy: Google Events
 
-Совместимый режим `createGoogleEvents()` сохраняет атрибуты `data-gtm-*` и `data-ecomm-*`. Для новых интеграций используйте нейтральный `createTracker()` из [основной документации](../README.md). Этот документ описывает только legacy-режим.
+Compatible mode `createGoogleEvents()` retains the attributes `data-gtm-*` and `data-ecomm-*`. For new integrations, use the neutral `createTracker()` of the `data-ecomm-*`. [basic documentation](../README.md). This document describes only legacy mode.
 
-## Локальный запуск
+## Local launch
 
-Для разработки: Node.js 22 или 24 актуального patch-релиза. Проверки текущих изменений также прошли на Node.js 20.19.5; тестовый jsdom 27 требует Node.js 20.19+, 22.12+ либо 24+.
+To develop: Node.js 22 or 24 of the current patch release. Current changes were also checked on Node.js 20.19.5; test jsdom 27 requires Node.js 20.19+, 22.12+ or 24+.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Откройте адрес, который выведет Vite. В демо три кнопки одного товара, два получателя и переключатель ошибки второго получателя. Это UI-взаимодействия, а не подтверждённые сервером добавления в избранное.
+Open an address that will output Vite. In the demo, three buttons of one product, two receivers, and a second receiver's error switch, these are UI interactions, not server-confirmed additions to favorites.
 
 ```sh
 npm run typecheck
@@ -20,22 +20,22 @@ npm run test:package
 npm run check
 ```
 
-`npm test` собирает библиотеку и проверяет её в Node test runner с jsdom. Это базовые регрессионные проверки; отдельный набор тестов в реальных браузерах ещё предстоит добавить.
+`npm test` assembles a library and checks it in Node test runner with jsdom. These are basic regression checks; a separate set of tests in real browsers has yet to be added.
 
-`npm run test:package` проверяет уже собранный tarball: состав файлов, установку в чистый проект, ESM/CommonJS и типы в режиме NodeNext. `npm run check` запускает все проверки в нужном порядке.
+`npm run test:package` checks the already assembled tarball: file composition, installation in a clean project, ESM/CommonJS and types in NodeNext mode. `npm run check` runs all the checks in the right order.
 
-## Использование
+## Use of use
 
 ```ts
-import { createGoogleEvents } from '@maximusft/google-events';
+import { createGoogleEvents } from 'eventstem';
 
 const tracker = createGoogleEvents();
 tracker.init({ tags: { category: 'category' } });
-// При размонтировании приложения:
+// When unmounting the application:
 // tracker.destroy();
 ```
 
-Default export и именованный `googleEvents` — общий экземпляр для совместимости. Фабрика создаёт экземпляры с независимыми настройками. Для CommonJS: `const { createGoogleEvents } = require('@maximusft/google-events')`.
+The Default export, and the `googleEvents`, is a common instance for compatibility. The factory creates instances with independent settings. For CommonJS: `const { createGoogleEvents } = require('eventstem')`.
 
 ```html
 <section data-gtm-event
@@ -44,23 +44,23 @@ Default export и именованный `googleEvents` — общий экзе�
          data-gtm-category="Shoes">
   <div data-gtm-link-place="modal">
     <button data-event="favorite_add" data-ecomm-event-name="add">
-      В избранное
+      Add to favorites
     </button>
   </div>
 </section>
 ```
 
-Результат в `window.dataLayer` включает:
+The result in `window.dataLayer` includes:
 
 ```js
 {
   action: 'click',
   event: 'favorite_add',
   data: {
-    'link-label': 'В избранное',
+    'link-label': 'The Chosen One',
     'link-place': 'modal',
     'link-type': 'button',
-    'link-url': '@В избранное',
+    'link-url': '@Chosen',
     'page-area': '2',
     restriction: 'public',
     category: 'Shoes'
@@ -74,16 +74,16 @@ Default export и именованный `googleEvents` — общий экзе�
 }
 ```
 
-`dataLayer` сам по себе не отправляет данные в GA4. Нужны настроенные GTM-теги или иной потребитель. Ecommerce-формат здесь — существующий формат библиотеки, не готовая схема GA4.
+`dataLayer` itself doesn't send data to GA4. You need customized GTM tags or other consumer. Ecommerce format here is an existing library format, not a finished GA4 schema.
 
-## Получатели событий
+## Receivers of events
 
 ```ts
 import {
   createGoogleEvents,
   createDataLayerReceiver,
   createCallbackReceiver,
-} from '@maximusft/google-events';
+} from 'eventstem';
 
 const tracker = createGoogleEvents({
   receivers: [
@@ -99,7 +99,7 @@ const tracker = createGoogleEvents({
         },
       }),
       send: (payload) => {
-        // Замените на вызов SDK своей аналитической системы.
+        // Replace your analytics system with SDK.
         console.log(payload);
       },
     }),
@@ -111,58 +111,58 @@ const tracker = createGoogleEvents({
 tracker.init();
 ```
 
-`receivers` и `onError` задаются в фабрике или `init()`. Без `receivers` используется один dataLayer-получатель. Явный список заменяет его; `receivers: []` позволяет только собирать и возвращать данные. Повторный `init()` без этих настроек сохраняет прежних получателей; `onError: undefined` возвращает стандартный вывод ошибок в console.error. Имена получателей должны быть непустыми и уникальными.
+`receivers` and `onError` are set in a factory or `init()`. Without `receivers`, one dataLayer receiver is used. The explicit list replaces it; `receivers: []` allows only data collection and return. Repeated `init()` without these settings saves the previous receivers; `onError: undefined` returns standard error output to console.error. Receiver names must be non-empty and unique.
 
-Каждый получатель получает собственную копию текущего события и контекста отправки. `filter` синхронно решает, нужен ли ему этот event; `transform` синхронно преобразует его в любую схему, тип которой выводится TypeScript. Эти функции не меняют данные других получателей или payload, возвращаемый трекером. `send` возвращает void либо `Promise<void>`; асинхронные получатели запускаются независимо.
+Each receiver receives its own copy of the current event and the sending context. `filter` synchronously decides whether it needs this event; `transform` synchronously converts it to any circuit, the type of which is output TypeScript. These functions do not change the data of other receivers or payload returned by the tracker. `send` returns void or `Promise<void>`; asynchronous receivers run independently.
 
-Ошибки filter, transform и send не блокируют остальные получатели. `onError` получает имя получателя, исходный event, ошибку и фазу: `filter` либо `send` (включая transform). Ошибка самого onError выводится в консоль и не прерывает доставку. Повторов и гарантии доставки на сервер нет: результат SDK определяет фактическое завершение отправки.
+The filter, transform, and send errors do not block the other receivers. `onError` receives the receiver name, the original event, the error, and the phase: `filter` or `send` (including transform). The error of the onError itself outputs to the console and does not interrupt delivery. There are no repeats or warranties of delivery to the server: the result of SDK determines the actual completion of the shipment.
 
-`trackElement()` и `dispatchEvent()` возвращают собранное событие синхронно. `await tracker.flush()` ожидает завершения отправок, уже начатых к моменту вызова, включая обработку отказов; не является подтверждением успешной доставки. Асинхронный onError имеет собственную обработку ошибок, но flush не ожидает его завершения. `destroy()` снимает DOM-подписку и позволяет начатым отправкам завершиться.
+`trackElement()` and `dispatchEvent()` return the collected event synchronously. `await tracker.flush()` waits for the completion of deliveries already started by the time of the call, including bounce processing; is not a confirmation of successful delivery. Asynchronous onError has its own error handling, but flush does not wait for it to complete. `destroy()` removes the DOM subscription and allows the started deliveries to complete.
 
-DataLayer-получатель использует окно документа события, что позволяет работать с iframe без общей глобальной очереди. Можно задать `window`, `layerName`, `filter` и `transform`. Существующий объект с методом push сохраняется; несовместимое значение очереди вызывает диагностируемую ошибку вместо перезаписи.
+The DataLayer receiver uses the event document window, which allows you to work with iframe without a common global queue. You can specify `window`, `layerName`, `filter`, and `transform`. An existing object with the push method is saved; an incompatible queue value causes a diagnosable error instead of overwriting.
 
-Для собственного адаптера достаточно реализовать `EventReceiver`: `{ name, filter?, send(event, context) }`. Контекст содержит исходный document; фильтры и callbacks должны учитывать, что прямое изменение самого DOM остаётся изменением приложения.
+For your own adapter, it is enough to implement `EventReceiver`:`{ name, filter?, send(event, context) }`. The context contains the original document; filters and callbacks must take into account that a direct change to the DOM itself remains an application change.
 
-## Правила контекста
+## Rules of context
 
-- `data-gtm-event` обозначает область. Его значение остаётся маркером, не именем действия. `data-event` на действии задаёт имя; по умолчанию используется DOM-action.
-- Ближайшая область ограничивает все поля, включая ecommerce и пользовательские tags. Собственные данные области включаются; вложенная область не наследует внешнюю.
-- Для обычных полей ближайший атрибут перекрывает родительский, включая явно заданную пустую строку. Пустая строка исключается из payload, но не заменяется значением предка.
-- `component-name`, `component-type`, `link-hierarchy` остаются цепочками `раздел > элемент`. Атрибут `<поле>-root`, даже пустой, останавливает только цепочку соответствующего поля. Для общей границы используется `data-gtm-event`.
-- `tags: { output: 'source' }` добавляет в `data.output` ближайшее значение `data-gtm-source`. `map` переименовывает уже собранные поля.
-- Значения атрибутов остаются строками. Регистр сохраняется; принудительной типизации пока нет. Нормализатор сохраняет числовой 0, false и массивы для переданных программно данных.
-- `data-gtm-off` на действии или предке внутри области отключает событие по присутствию атрибута. Checkbox, radio и обычные поля автоматически больше не отключаются.
-- Контекст читается заново при каждом событии. Новые элементы внутри области работают без повторной инициализации.
+- `data-gtm-event` represents a region. Its value remains a marker, not an action name. `data-event` sets a name in action; DOM-action is the default.
+- The nearest area restricts all fields, including ecommerce and custom tags. The domain's own data is included; the nested area does not inherit the outer one.
+- For ordinary fields, the nearest attribute overlaps the parent attribute, including the explicitly defined blank string. The empty string is excluded from payload, but is not replaced by the ancestor value.
+- `component-name`, `component-type`, `link-hierarchy` remain chains of `section > element`. The `<field>-root` attribute, even empty, stops only the chain of the corresponding field. The common boundary uses `data-gtm-event`.
+- `tags: { output: 'source' }` adds the nearest value of `data-gtm-source` to `data.output`. `map` renames the fields already collected.
+- Attribute values remain strings. Register is saved; there is no forced typing yet. Normalizer saves numerical 0, false and arrays for program-transmitted data.
+- `data-gtm-off` on the action or ancestor within the domain disables the event by the presence of the attribute. Checkbox, radio, and conventional fields are no longer automatically disabled.
+- The context is read anew with each event. New elements within the domain work without re-initialization.
 
-## Жизненный цикл и ручной режим
+## Life cycle and manual mode
 
 ```ts
 tracker.init({ root: document.querySelector('#app')!, automatic: false });
-tracker.trackElement(button); // Возвращает payload либо false.
+tracker.trackElement(button); // Returns payload or false.
 tracker.destroy();
 ```
 
-`init()` сначала снимает прежние обработчики экземпляра. Повторная инициализация сохраняет и дополняет настройки `map`/`tags`; для чистой конфигурации создайте новый экземпляр. `destroy()` снимает обработчики, сохраняя настройки и возможность ручной отправки.
+`init()` first removes the previous instance handlers. Re-initialization saves and enhances the `map`/`tags` settings; for a clean configuration, create a new instance. `destroy()` removes handlers, saving settings and the ability to manually submit.
 
-При автоматическом сборе `root` ограничивает подписку и поиск области. Вне него ничего не отслеживается; внутри должна присутствовать область `data-gtm-event`. Ручной `trackElement()` использует ближайшую область самого переданного элемента независимо от корня автоматической подписки. `dispatchEvent(element, root)` задаёт границу явно.
+In automatic collection, `root` restricts subscription and search of the area. Nothing is tracked outside; `data-gtm-event` must be present inside. Manual `trackElement()` uses the nearest region of the transmitted item itself, regardless of the root of the automatic subscription. `dispatchEvent(element, root)` sets the boundary explicitly.
 
-Импорт безопасен без `window`/`document`; `init()` без доступного DOM возвращает false. Слушаются click, focusout, Enter для legacy search-полей и change для select. Слушатели работают в фазе всплытия: остановленное до корня событие до библиотеки не доходит. Два экземпляра с пересекающимися областями подписки могут отправить два события.
+Imports are safe without `window`/`document`; `init()` without available DOM returns false. Listening to click, focusout, Enter for legacy search fields and change for select. Listeners work in the surfacing phase: the stopped event does not reach the library. Two instances with overlapping subscription areas can send two events.
 
-Открытые shadow roots и slots поддерживаются сборщиком и проверены в jsdom. Закрытые roots скрывают внутренние элементы. Portals наследуют контекст фактического DOM-расположения. Для iframe нужен экземпляр в документе iframe; междокументного моста нет.
+Open shadow roots and slots are supported by the collector and verified in jsdom. Closed roots hide the internal elements. Portals inherit the context of the actual DOM location. iframe requires an instance in the iframe document; there is no inter-document bridge.
 
-## Изменения поведения относительно исходной 0.2.0
+## Changes in behavior relative to the initial 0.2.0
 
-Сохранены имена атрибутов и форма GTM-payload, но исправления меняют некоторые результаты: регистр данных/URL сохраняется, поля не выходят за область, повторные изменения форм учитываются, кнопки отправляются сразу без задержки 500 мс. `data-gtm-off` действует и на предках. `tags` с разными именами output/source теперь читает source. Select отправляет change вместо некорректного focusout-payload. Эти изменения нужно учесть при миграции существующей разметки. Публичный релиз с новой семантикой ещё не опубликован.
+Attribute names and form GTM-payload are saved, but corrections change some results: data register/URL is saved, fields are not out of the area, repeated shape changes are accounted for, buttons are sent immediately without delay 500 ms. `data-gtm-off` is valid on ancestors. `tags` with different names output/source now reads source. Select sends change instead of incorrect focusout-payload. These changes need to be considered when migrating the existing markup. Public release with the new semantics has not yet been published.
 
-Legacy-переключатель `data-gtm-drawer-inverse-name` и определение search по CSS-классу пока сохранены. Их замена относится к следующему этапу контракта событий.
+The Legacy `data-gtm-drawer-inverse-name` switch and the CSS class search definition are retained, and their replacement is for the next stage of the event contract.
 
-## Сборка пакета
+## Package assembly
 
 ```sh
 npm run build
 npm pack --dry-run
 ```
 
-Пакет содержит ESM, CommonJS, соответствующие типы, source maps и документацию. Перед упаковкой запускаются проверки. Реестр публикации остаётся GitHub Packages; публикация не выполнялась.
+The EventStem package contains ESM, CommonJS, corresponding types, source maps and documentation. Before packaging, checks are launched. The target registry is public npmjs.com; the first release awaits entry into npm. [Versions and publication](RELEASE.md).
 
-Подробный исходный аудит и последующие этапы: [PROJECT_PLAN.md](../PROJECT_PLAN.md).
+Detailed initial audit and subsequent stages: [PROJECT_PLAN.md](../PROJECT_PLAN.md).

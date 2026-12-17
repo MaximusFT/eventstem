@@ -179,6 +179,6 @@ test('ESM and CommonJS entry points load without browser globals', () => {
   const require = createRequire(import.meta.url);
   assert.equal(typeof require('../dist/index.cjs').createGoogleEvents, 'function');
   const output = execFileSync(process.execPath, ['--input-type=module', '-e',
-    "import tracker from '@maximusft/google-events'; console.log(tracker.init());"], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+    "import tracker from 'eventstem'; console.log(tracker.init());"], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
   assert.equal(output.trim(), 'false');
 });

@@ -1,187 +1,189 @@
-# План развития: универсальная аналитика и онлайн-документация
+# Development Plan: Universal Analytics and Online Documentation
 
-Дата: 24 октября 2026 года. Основание — уточнённая идея Максима.
+Date: October 24, 2026, based on a refined idea by Maxim.
 
-Это актуальный план следующего цикла работ. Старый аудит и история MVP остаются в PROJECT_PLAN.md. Пункты ниже — план, а не обещание уже реализованного API; выполненные этапы отмечаются в статусе. Реализация идёт отдельными шагами.
+This is the actual plan for the next cycle of work. The old audit and the history of MVP remain in PROJECT_PLAN.md. The following paragraphs are a plan, not a promise of an already implemented API; the completed steps are marked in status. The implementation takes place in separate steps.
 
-Статус на 24 октября 2026 года: этапы 1–6 реализованы, документация этапа 7 [опубликована](https://maximusft.github.io/google-events/). Есть [контракт](docs/CONTRACT.md), [исследование](docs/integrations/README.md), [архитектура](docs/ARCHITECTURE.md), [конфигурации](docs/CONFIGURATION.md), [адаптеры GA4/GTM/Umami](docs/ADAPTERS.md), [способы подключения](docs/CONNECTIONS.md), [Angular AOT/Router](docs/ANGULAR.md) и [замеры](docs/PERFORMANCE.md). Прошли 74 теста, 17 общих и 3 Angular браузерных сценария, типы и чистая установка ESM/CJS/NodeNext/IIFE пакета. Сайт проверен в корне/подпути и по фактическому публичному URL; [отчёт](docs/WEBSITE.md). Проверки SDK используют подставные клиенты: реальные версии SDK и поступление в панели остаются приёмкой пилота/этапа 8. npm-пакет пока не опубликован.
+Status as of October 24, 2026: Stages 1-6 completed, Phase 7 documentation [published](https://maximusft.github.io/eventstem/)There is. [contract](docs/CONTRACT.md), [study](docs/integrations/README.md), [architecture](docs/ARCHITECTURE.md), [configuration](docs/CONFIGURATION.md), [GA4/GTM/Umami adapters](docs/ADAPTERS.md), [connection](docs/CONNECTIONS.md), [Angular AOT/Router](docs/ANGULAR.md) and [measurement](docs/PERFORMANCE.md). Passed 74 tests, 17 general and 3 Angular browser scripts, types and clean installation of the ESM/CJS/NodeNext/IIFE package.The site is verified at the root/subway and on the actual public URL; [report](docs/WEBSITE.md). SDK checks are used by shell clients: real SDK versions and panel arrivals remain pilot/stage 8 acceptances. npm package has not yet been published.
 
-## 1. Что должен получить пользователь
+## 1 What the user should receive
 
-Пользователь подключает библиотеку к сайту, задаёт минимальную конфигурацию, выбирает получателей и размечает контекст и действия в DOM. Библиотека собирает нейтральное событие и отправляет его выбранным аналитическим системам через адаптеры.
+The user connects the library to the site, sets the minimum configuration, selects the receivers, and marks the context and actions in DOM. The library collects the neutral event and sends it to the selected analytical systems through adapters.
 
-Библиотека пишется на TypeScript и поставляет JavaScript. Для использования TypeScript не нужен. Ядро не зависит от React, Angular или другого UI-фреймворка; особенности их жизненного цикла показываются в примерах интеграции. Применимость к конкретному фреймворку подтверждаем рабочим примером, а не только заявлением о независимости.
+The library is written in TypeScript and delivers JavaScript. You don't need TypeScript to use it. The core is independent of React, Angular, or any other UI framework; their lifecycle features are shown in integration examples. Applicability to a particular framework is confirmed by a working example, not just a declaration of independence.
 
-Наследование означает обход от действия вверх по его предкам, а не сканирование всего документа или соседних ветвей. Ближайшее значение поля побеждает. Ближайший root останавливает обход и отдаёт собственные данные; внешний root не добавляет контекст во вложенную область. Настроенный корень трекера дополнительно ограничивает обход. Иное наследование между областями, если понадобится, проектируем как явную настройку.
+Inheritance means traversaling the action upwards through its ancestors, not scanning the entire document or adjacent branches. The nearest field value wins. The nearest root stops the traversal and gives away its own data; the external root doesn't add context to the nested area. The tuned tracker root further limits the traversal. The other inheritance between the areas, if necessary, is projected as an explicit setting.
 
-`hierarchy`, `level`, `position`, `product_id` и подобные бизнес-поля не являются обязательными понятиями ядра. Обязательны только служебные понятия: действие, триггер, граница, отключение сбора. Пользователь определяет словарь данных и событий; адаптер знает требования конкретного сервиса.
+`hierarchy`, `level`, `position`, `product_id` and similar business fields are not mandatory core concepts. Only service concepts are required: action, trigger, boundary, decoupling. The user defines the vocabulary of data and events; the adapter knows the requirements of a particular service.
 
-## 2. Что уже есть и чего ещё нет
+## 2 What is and what is not.
 
-| Область | Текущее состояние | Следующая работа |
+| Area. | Current status | Next job. |
 | --- | --- | --- |
-| Нейтральный контракт | `name`, `trigger`, `properties`; типы и валидация | Уточнить правила расширения и маппинга |
-| DOM-контекст | Root, nearest-wins, off, inspect, capture, динамический DOM | Объяснить вложенные области и выделить модули |
-| Настройка | Общая/per-event schema, alias атрибута, filter/transform | Согласовать общую модель конфигурации и маппинг на сервис |
-| Получатели | dataLayer и callback в одном файле | Отдельные адаптеры и каталог интеграций |
-| Экземпляры | Независимые `createTracker`, несколько receivers | Описать маршрутизацию, несколько аккаунтов и защиту от дублей |
-| Подключение | ESM/CommonJS и типы; импорт безопасен без DOM | Обычный script без сборщика, проверка поставляемых примеров |
-| Документация | README и Markdown-руководства | Статический сайт документации в этом репозитории |
-| Umami | Адаптер в личном сайте, вне библиотеки | Проверить переносимость и оформить как интеграцию |
+| Neutral contract | `name`, `trigger`, `properties`; types and validation | Clarify the rules of expansion and mapping |
+| DOM - context | Root, nearest-wins, off, inspect, capture, dynamic DOM | Explain nested areas and highlight modules |
+| Setting up | General/per-event schema, alias attributes, filter/transform | Agree on a common configuration model and mapping on the service |
+| Receivers | dataLayer and callback in the same file | Separate adapters and integration catalog |
+| Copies | Independent `createTracker`, several receivers | Describe routing, multiple accounts and protection against duplicates |
+| Connection. | ESM/CommonJS and Types; Imports Safe Without DOM | Conventional script without a bundler, checking supplied examples |
+| Documentation. | README and Markdown - Guidelines | Static documentation site in this repository |
+| Umami | Adapter on a personal website, outside the library | Check portability and formalize as integration |
 
-Готовность MVP не означает готовность всех новых требований. Существующие публичные exports и legacy-поведение сохраняем при реорганизации либо явно описываем миграцию.
+The readiness of MVP does not mean that all new requirements are ready; the existing public exports and legacy behaviors are either retained during reorganization or explicitly described as migration.
 
-## 3. Порядок работ
+## Procedure of work
 
-### Этап 1. Зафиксировать контракт и границы ответственности
+### Stage 1: Set the contract and limits of responsibility
 
-- Описать на примерах обычную область, вложенный root, root на действии, перекрытие поля и off.
-- Зафиксировать различие между кликом-намерением и подтверждённым результатом операции, ручным snapshot и текущим DOM.
-- Разделить конфигурацию сбора, схемы полей, маршрутизации и адаптера сервиса.
-- Зафиксировать, какие неизвестные поля собираются сейчас, и выбрать явную политику: все размеченные поля или только разрешённые схемой. Изменение умолчания требует миграции.
-- Описать гарантии: изоляция экземпляров/получателей, ошибки, flush, повторный start, capture/bubble, stopPropagation, SSR.
+- Describe by examples the usual area nested by root, root in action, field overlap, and off.
+- Fix the difference between the click-in-intention and the confirmed result of the transaction, manual snapshot and current DOM.
+- Separate collection configuration, field schema, routing, and service adapter.
+- Identify which unknown fields are being collected now, and choose an explicit policy: all marked fields or only allowed by the schematic. Changing silence requires migration.
+- Describe guarantees: isolation of instances/receivers, errors, flush, repeated start, capture/bubble, stopPropagation, SSR.
 
-Результат: короткая спецификация контракта и таблица поведения с ожидаемыми событиями. Критерий: по спецификации можно предсказать payload без чтения исходников.
+The result: a short contract specification and a table of behavior with expected events. Criterion: payload can be predicted from the specification without reading the source.
 
-### Этап 2. Спроектировать документацию и исследование интеграций
+### Stage 2: Design documentation and study of integrations
 
-Работы с документацией и исследованием вести в одном согласованном цикле: сначала структура руководств и шаблон карточки сервиса, затем факты, необходимые для архитектурных решений. Полную реализацию адаптеров пока не начинать.
+Documentation and research work in one coherent cycle: first, the structure of the manuals and the template of the service card, then the facts necessary for architectural decisions.
 
-Для исследования взять кандидатов: GA4 напрямую, GTM/dataLayer как отдельный способ доставки, Umami, Plausible, PostHog, Matomo, Mixpanel и Amplitude. Это начальный список для сравнения, а не обещание поддержать все сервисы в первом выпуске. Сначала подробно проверить Google и Umami как текущие интеграционные сценарии; затем выбирать приоритеты остальных по результатам исследования.
+For the study, take candidates: GA4 directly, GTM/dataLayer as a separate delivery method, Umami, Plausible, PostHog, Matomo, Mixpanel and Amplitude. This is a starting list for comparison, rather than a promise to support all services in the first release. First, check Google and Umami in detail as current integration scenarios; then prioritize the others based on the results of the study.
 
-Для каждого кандидата собрать отдельную карточку из официальной документации с датой проверки и точными ссылками:
+For each candidate, collect a separate card from the official documentation with the date of verification and exact references:
 
-- Подключение через script и пакет; кто загружает SDK и кто им владеет.
-- Вызов custom event, форма payload, допустимые типы, ограничения имён и параметров.
-- Название события, свойства, специальные поля и правила маппинга.
-- Инициализация, поздняя загрузка, результат вызова, ошибки, особенности очереди самого SDK.
-- Автоматические pageviews/autocapture и взаимодействие с декларативной разметкой: где возможны дубли.
-- Несколько сайтов/проектов/аккаунтов: отдельный клиент или глобальный singleton, адресация получателя.
-- Настройки разрешения отправки, opt-out, локальная разработка и тестирование.
-- Разница между вызовом SDK, отправкой запроса и подтверждением приёма в панели.
+- Connect via script and package; who downloads SDK and who owns it.
+- custom event call, payload form, valid types, name and parameter limitations.
+- Event name, properties, special fields and mapping rules.
+- Initialization, late boot, call result, error, queue features of the SDK itself.
+- Automatic pageviews/autocapture and interaction with declarative markup: where duplicates are possible.
+- Multiple sites/projects/accounts: individual client or global singleton, address the receiver.
+- Sending permission settings, opt-out, local development and testing.
+- The difference between calling SDK, sending a request, and confirming reception in the panel.
 
-Итоговая матрица должна выделять общие возможности и особенности сервисов. Не считать Google Tag Manager аналитическим хранилищем, а произвольный push в dataLayer — готовой доставкой в GA4. Не обещать универсальное «два действия и готово» до проверки SDK.
+The resulting matrix should highlight the common features and features of services: not count the Google Tag Manager as analytical storage, and the arbitrary push in dataLayer as ready-made delivery in GA4. Not promise a universal “two actions and ready” before checking the SDK.
 
-Результат: структура сайта документации, матрица сервисов и согласованный первый набор адаптеров. Критерий: для каждого выбранного адаптера известны подключение, event API, настройки и ограничения.
+The result: documentation site structure, service matrix, and agreed first set of adapters. Criterion: each adapter selected knows the connection, event API, settings, and limitations.
 
-### Этап 3. Разделить архитектуру на модули
+### Stage 3: Divide the architecture into modules
 
-Предлагаемое устройство одного пакета, без преждевременного monorepo:
+The proposed device of a single package, without premature monorepo:
 
 ```text
 src/
-  core/          контракт события, schema, валидация, общая конфигурация
-  dom/           путь предков, границы, сбор полей, DOM-слушатели
-  delivery/      контракты получателей, маршрутизация, изоляция, ошибки, flush
-  adapters/      отдельный модуль для каждого сервиса/способа доставки
-  debug/         сбор объяснения inspect и источников полей
-  legacy/        историческая Google-разметка и совместимый API
-  tracker.ts     сборка экземпляра и публичный жизненный цикл
-  index.ts       публичные exports
+  core/event contract, schema, validation, general configuration
+  dom / Ancestral Path, Boundaries, Field Collection, DOM - Listeners
+  delivery / Receiver contracts, routing, isolation, errors, flush
+  adapters / a separate module for each service / delivery method
+  debug / Collect inspect explanations and field sources
+  legacy/Historic Google Markup and Compatible API
+  tracker.ts instance assembly and public life cycle
+  index.ts public exports
 ```
 
-Это целевые границы ответственности, а не требование создать файл для каждой маленькой функции. Сначала перенести существующий код с сохранением поведения, затем добавлять возможности.
+It's a target boundary of responsibility, not a requirement to create a file for every small function, first migrate existing code with behavioral preservation, then add features.
 
-- `core` не обращается к DOM и SDK; `dom` не знает названий сервисов.
-- `delivery` зависит от контракта получателя, а не от реализаций адаптеров.
-- Каждый сервис изолирует свой payload, SDK-клиент, особенности и тесты. Общие обход/валидация/доставка не копируются в адаптеры.
-- Бизнес-специфичные цепочки вроде hierarchy остаются в legacy или явном преобразовании пользователя.
-- Зависимости направлены к общим контрактам; публичная фабрика соединяет модули. Не делать универсальный `utils`, в котором смешаны все домены.
-- JSDoc/TSDoc документирует публичные функции, настройки, возвращаемые значения, ошибки и нетривиальные решения. Короткие внутренние комментарии объясняют причину, а не повторяют код. «JDX-нотация» из запроса пока трактуется как JSDoc/TSDoc.
+- `core` does not refer to DOM and SDK; `dom` does not know service names.
+- `delivery` is dependent on the receiver’s contract, not on the adapter implementations.
+- Each service isolates its payload, SDK client, features and tests. General traversal/validation/delivery is not copied into adapters.
+- Business-specific chains like hierarchy remain in legacy, or an explicit user transformation.
+- Dependencies are aimed at shared contracts; a public factory connects modules; don't make a universal `utils`, where all domains are mixed.
+- JSDoc/TSDoc documents public functions, settings, return values, errors, and non-trivial decisions. Short internal comments explain the cause rather than repeating the code. The "JDX notation" from the query is currently treated as JSDoc/TSDoc.
 
-Результат: реорганизованный код с прежними exports. Критерий: существующие проверки и проверка установленного пакета проходят; SDK-импорты не попадают в core/DOM.
+Result: reorganized code with the old exports. Criterion: existing checks and checks of the installed package pass; SDK imports do not fall into core/DOM.
 
-### Этап 4. Согласовать конфигурацию, маппинг и экземпляры
+### Step 4: Configure configuration, mapping and instances
 
-Пользовательская конфигурация должна иметь понятные независимые части:
+The user configuration should have clear independent parts:
 
-| Часть | Ответственность |
+| Part part | Responsibility |
 | --- | --- |
-| Сбор | Корень, служебная разметка, триггеры, автоматический/ручной режим, capture |
-| Schema | Пользовательские поля, исходные атрибуты, типы, обязательность |
-| Общая нормализация | Явные преобразования нейтрального события, если нужны |
-| Маршрутизация | Какие события идут каким именованным получателям |
-| Адаптер | Клиент/проект сервиса, маппинг имени события и свойств, специальные поля |
+| Collection | Root, service markup, triggers, automatic/manual mode, capture |
+| Schema | User fields, source attributes, types, mandatory |
+| General normalization | Transformation of a neutral event, if necessary |
+| Routing | What events are going on for which named receivers |
+| adapter | Client/service project, event name and properties mapping, special fields |
 
-Нужно определить приоритет общей/per-event схемы и общих/индивидуальных преобразований, поведение пропущенного/невалидного поля, коллизии имён. Отдельно описать flat-свойства ядра и возможную вложенную ecommerce-структуру адаптера. Не добавлять произвольный язык маппинга, пока простой объект настроек и функция transform решают задачу.
+You need to prioritize the general/per-event schema and general/individual transformations, the behavior of the missed/non-valid field, name collisions. Separately describe the flat core properties and the possible ecommerce nested adapter structure. Do not add an arbitrary mapping language until a simple setting object and the transform function solve the problem.
 
-Основной сценарий нескольких аналитик:
+The main scenario of several analysts:
 
 ```text
-одно DOM-действие → один сбор контекста → нейтральное событие
-                                          ├→ экземпляр Google-адаптера
-                                          └→ экземпляр другого адаптера
+One DOM - Action → One Context Collection → Neutral Event
+                                           → instance of Google adapter
+                                          A copy of another adapter
 ```
 
-У каждого получателя — своё имя, конфигурация, фильтр и маппинг; получатели не меняют данные друг друга. Поддержка нескольких аккаунтов одного сервиса зависит от возможностей его SDK и отражается в карточке интеграции.
+Each receiver has its own name, configuration, filter, and mapping; the receivers do not change each other’s data; support for multiple accounts of one service depends on the capabilities of its SDK and is reflected in the integration card.
 
-Независимые экземпляры трекера сохраняются для разных областей и самостоятельного жизненного цикла. Если их корни пересекаются, это может дать повторную отправку: документация должна объяснять это прямо. Не вводить скрытое глобальное подавление «одинаковых» событий: повторный клик может быть законным действием. Сначала устранять дубли слушателей, повторные SDK/native-теги и ошибочную маршрутизацию.
+Independent tracker instances are saved for different areas and independent life cycles. If their roots cross, it can give a resending: the documentation must explain it directly. Do not introduce a hidden global suppression of "same" events: repeat clicks can be a legitimate action. First eliminate listener duplicates, repeated SDK/native tags and erroneous routing.
 
-`inspect` должен объяснять собранные поля, выбранных получателей и причины пропуска/ошибки. Если добавится preview преобразованного payload, отдельно решить чистоту transform: текущий inspect его не вызывает. Выбор получателя не означает подтверждение доставки.
+`inspect` should explain the collected fields, the selected receivers and the reasons for the skip/error. If you add preview converted payload, separately decide the purity of transform: the current inspect does not cause it. The choice of the receiver does not mean confirmation of delivery.
 
-Результат: утверждённые примеры конфигурации для одного сервиса, двух сервисов и двух изолированных областей. Критерий: один клик отправляется ровно по одному разу каждому выбранному получателю, включая повторный start и размонтирование.
+The result: approved configuration examples for one service, two services, and two isolated areas, Criterion: one click is sent exactly once to each selected receiver, including start reruns and unmounting.
 
-### Этап 5. Реализовать адаптеры первого набора
+### Step 5: Implement the first set of adapters
 
-- Отдельно оформить callback и dataLayer; затем адаптеры из подтверждённого набора этапа 2.
-- Для Google явно разделить прямой SDK-вызов GA4 и маршрут через GTM. Не включать оба пути автоматически.
-- Umami из пилота использовать как проверяемый исходный пример; настройки домена и имена событий личного сайта не переносить в универсальный адаптер.
-- Предпочитать переданный готовый SDK-клиент. Автоматическая загрузка SDK, если нужна, должна быть отдельной явной возможностью, а не побочным эффектом импорта.
-- Документировать поведение при незагруженном SDK, ошибке, отключении отправки и очистке экземпляра. Не обещать доставку после ухода со страницы без проверки конкретного SDK.
-- Проверить, что неиспользуемый сервис не требует своего SDK и настройки и не создаёт слушателей.
+- Separately design callback and dataLayer; then adapters from the confirmed set of step 2.
+- For Google, clearly separate the direct SDK call GA4 and the route through GTM.
+- Umami from the pilot to use as a verifiable source example; domain settings and event names of the personal site do not transfer to the universal adapter.
+- Auto boot SDK, if necessary, should be a separate distinct possibility, not a side effect of import.
+- Document the behavior of unloaded SDK, error, disabling sending and cleaning instance. Do not promise delivery after leaving the page without checking the specific SDK.
+- Verify that the unused service does not require its SDK and setup and does not create listeners.
 
-Результат: каждый адаптер имеет файл, настройки, пример и тесты контракта. Критерий: общий сценарий двух сервисов проходит при успехе, отключении и отказе одного из них; тесты не отправляют события в рабочую статистику.
+The result is that each adapter has a file, settings, example, and contract tests. Criterion: the common scenario of two services passes when one of them succeeds, disables, and fails; tests do not send events to working statistics.
 
-### Этап 6. Подготовить способы подключения
+### Step 6: Prepare the means of connection
 
-- Готово: npm ESM, CommonJS и объявления типов с проверкой чистой установки; IIFE также проверяется из установленного tarball.
-- Готово: JavaScript-модуль в браузере — самостоятельный пример без TypeScript и UI-фреймворка.
-- Готово: обычный script без сборщика — `dist/track-events.global.js`, глобальный API TrackEvents, порядок подключения и инициализация в docs/CONNECTIONS.md. Готовые файлы проверяются без Vite.
-- Готово: HTML/script/ESM и React StrictMode, динамические элементы; Angular 21 production AOT из установленного tarball, директива после рендера, DestroyRef, удаление/создание root, реальный Router и browser back. Angular SSR/hydration и RouteReuseStrategy отдельно не подтверждены. Сценарии Angular входят в `npm run check:all` через `npm run test:angular`.
-- Готово: размеры сборок и стоимость trackElement на обычном/глубоком DOM; скрипт `npm run measure`, условия и исходные серии в docs/PERFORMANCE.md и docs/benchmarks/browser.json.
-- Готово: версионирование assets и переносимые относительные/собственные URL в docs/CONNECTIONS.md. Публичный CDN не заявлен.
+- Finished: npm ESM, CommonJS and type declarations with clean installation check; IIFE is also checked from installed tarball.
+- Ready: JavaScript-module in the browser is a stand-alone example without TypeScript and UI-framework.
+- Finished: Normal script without a bundler — `dist/track-events.global.js`, global API TrackEvents, connection order and initialization in docs/CONNECTIONS.md. Files are checked without Vite.
+- Ready: HTML/script/ESM and React StrictMode, dynamic elements; Angular 21 production AOT from installed tarball, directive after render, DestroyRef, deletion/creation root, real Router and browser back. Angular SSR/hydration and RouteReuseStrategy are not separately confirmed. Angular scripts enter `npm run check:all` via `npm run test:angular`.
+- Finished: build sizes and cost trackElement on normal/deep DOM; script `npm run measure`, terms and source series in docs/PERFORMANCE.md and docs/benchmarks/browser.json.
+- Finished: assets versioning and portable relative/proper URL in docs/CONNECTIONS.md. Public CDN is not declared.
 
-Результат: минимальные воспроизводимые примеры для каждого заявленного способа. Критерий: пользователь подключается по инструкции без правки исходников библиотеки.
+Result: Minimum reproducible examples for each claimed method. Criterion: the user connects according to the instructions without editing the library source.
 
-### Этап 7. Собрать и опубликовать сайт документации
+### Step 7: Collect and publish the documentation website
 
-Готово: VitePress 1.6.4 в отдельном website-проекте; Markdown-руководства, справочник API, sidebar/оглавление, локальный поиск и playground из готового JS. `npm run docs:check` проверяет сборки `/` и `/relocated/project/`, локальные ссылки/якоря/assets и браузерные сценарии. Проверочный CI документации отделён от pages.yml с build/deploy/verify и base из Pages. [Публичный сайт](https://maximusft.github.io/google-events/) развёрнут и проверен 24 октября 2026 года; поиск, прямые ссылки, mobile menu и playground прошли приёмку Chromium/Edge. README сокращён до точки входа. Этап 7 завершён; [отчёт и запуск](docs/WEBSITE.md).
+Ready: VitePress 1.6.4 in a separate website project; Markdown guides, API directory, sidebar / table of contents, local search and playground from the finished JS. `npm run docs:check` checks builds `/` and `/relocated/project/`, local links/anchors/assets and browser scripts. Verification CI documentation separated from pages.yml with build/deploy/verify and base from Pages. [Public website](https://maximusft.github.io/eventstem/) deployed and verified on October 24, 2026; search, direct links, mobile menu and playground received Chromium/Edge. README shortened to entry point. Step 7 completed; [report and launch](docs/WEBSITE.md).
 
-Предлагаемый формат — Markdown в этом репозитории, из которого собирается статический сайт документации. GitHub Pages — первоначальное место размещения; документация должна оставаться переносимой на другой домен/репозиторий. Генератор выбрать после структуры контента по простоте сборки, навигации, поиску, обработке base path и размеру зависимостей.
+The proposed format is Markdown in this repository, from which the static documentation site is assembled. GitHub Pages is the original location; the documentation should remain portable to another domain / repository. The generator should select after the content structure by ease of assembly, navigation, search, processing base path and dependency size.
 
-Структура сайта:
+Site structure:
 
-1. Введение: задача библиотеки, короткий пример и итоговое событие.
-2. Quick start: обычный script, JS-модуль и npm.
-3. Модель DOM: root, вложенные области, перекрытия, остановка обхода, off.
-4. Конфигурация и маппинг: от минимальных настроек к per-event/per-service.
-5. Интеграции: отдельная страница на сервис, требования SDK и готовый пример.
-6. Несколько аналитик: маршрутизация, экземпляры, аккаунты, предотвращение дублей.
-7. React/Angular/plain HTML и ограничения portals, Shadow DOM, iframe, SSR.
-8. API: lifecycle, track/trackElement, inspect, flush, ошибки.
-9. Отладка и playground: событие, источники полей, получатели и результат отправки.
-10. Миграция с legacy, совместимость и версия документации.
+1. Introduction: The task of the library, a short example, and the final event.
+2. Quick start: The usual script, JS module, and npm.
+3. Model DOM: root, nested areas, overlaps, traversal stop, off.
+4. Configuration and mapping: from minimum settings to per-event/per-service.
+5. Integrations: a separate service page, SDK requirements, and a ready-made example.
+6. Multiple analysts: routing, instances, accounts, double prevention.
+7. React/Angular/plain HTML and limitations portals, Shadow DOM, iframe, SSR.
+8. API: lifecycle, track/trackElement, inspect, flush, errors.
+9. Debugging and playground: Event, field sources, receivers, and send result.
+10. Migration with legacy, compatibility and documentation version.
 
-README становится короткой точкой входа с актуальными ссылками. Публичный API описывается согласованно с JSDoc/TSDoc; примеры не должны расходиться с runtime. Основной язык первого варианта — русский; английскую версию подготовить отдельным шагом перед международным выпуском.
+README becomes a short entry point with relevant links. The public API is described in agreement with JSDoc/TSDoc; examples should not differ from runtime. Use English for all documentation, examples and UI text.
 
-Развёртывание — отдельный workflow от проверок библиотеки. Продумать публикацию из подпути GitHub Pages, прямые ссылки на страницы, локальную сборку и перенос без домена. Не перезаписывать demo/playground случайно выбранным каталогом вывода.
+Deployment is a separate workflow from library checks. Think about publishing from the GitHub Pages subpath, direct links to pages, local build, and porting without a domain. Don't overwrite demo/playground with a randomly selected output directory.
 
-Результат: опубликованная документация с навигацией, поиском и примерами. Критерий: новый пользователь проходит путь «подключить → разметить вложенные области → настроить два сервиса → объяснить результат через inspect» только по документации; нет битых ссылок и неработающих примеров.
+Result: published documentation with navigation, search and examples. Criterion: the new user goes the way “connect → mark up nested areas → configure two services → explain the result through inspect” only by documentation; no broken links and broken examples.
 
-### Этап 8. Подтвердить пилот и готовность выпуска
+### Phase 8: Confirm the pilot and release readiness
 
-- Проверить выбранные сервисы на отдельном приложении, затем подтвердить события в их тестовых проектах/панелях, когда доступны аккаунты и доступ.
-- Для ma-x.im различать уже проверенные локальные вызовы SDK и подтверждение данных в реальной панели; последнее не выводится из успешного mock-теста.
-- Согласовать имя библиотеки, реестр и миграцию; перенос репозитория выполнять отдельным действием, не блокируя текущую документацию.
-- Выпустить проверенный пакет и синхронную документацию; сохранить конкретную версию примеров.
+Name agreed: EventStem, `eventstem` package, `MaximusFT/eventstem` repository, public npmjs.com without the previous scope. SemVer entered with patch/minor/major commands; version 0.4.0 prepared, installation tarball and release guards checked automatically. The first npm release awaits entry to the available npm account. Once published, installation of the exact version from the registry is required; pilot of the real SDK / panels remains a separate acceptance.
 
-Результат: воспроизводимый отчёт пилота и список оставшихся ограничений. Критерий: проверены сбор, маршрутизация, реальная доставка и инструкции подключения; неподтверждённые интеграции не помечены поддерживаемыми.
+- Verify selected services on a separate application, then confirm events in their test projects/panels when accounts and access are available.
+- For ma-x.im, distinguish between SDK’s already proven local calls and data validation in a real dashboard; the latter is not inferred from a successful mock test.
+- Coordinate the name of the library, the registry and migration; transfer the repository to perform a separate action, without blocking the current documentation.
+- Release a verified package and synchronized documentation; save a specific version of the examples.
 
-## 4. Как выполняем план
+The result: a reproducible pilot report and a list of remaining limitations. Criterion: collection, routing, real delivery, and connection instructions checked; unconfirmed integrations not marked with supported ones.
 
-- Идём этапами: контракт → структура документации/исследование → модули → конфигурация → адаптеры → поставка → онлайн-документация → выпуск.
-- Тесты добавляются при изменении поведения и адаптеров, а не в конце. Для реорганизации используем существующие регрессионные проверки; для SDK — подставные клиенты и отдельное подтверждение доставки.
-- После каждого завершённого и проверенного изменения обновляем статус плана, делаем commit и push по рабочим правилам репозитория. Чужие незавершённые изменения не включаем.
-- Решения, влияющие на публичный API, сначала фиксируем короткой спецификацией с примерами. Не добавляем большие настройки «на будущее» без сценария использования.
+## 4. How do we execute the plan?
 
-Ближайшее действие — этап 8: выбрать доступные тестовые проекты аналитики для пилота, проверить реальные SDK и поступление событий в панели, затем согласовать имя/реестр и выпуск пакета. Публикация сайта подтверждена в docs/WEBSITE.md. Адаптеры описаны в docs/ADAPTERS.md; контракт — docs/CONTRACT.md; исследование — docs/integrations/README.md; архитектура — docs/ARCHITECTURE.md; конфигурации — docs/CONFIGURATION.md.
+- Going in stages: contract → documentation structure / research → modules → configuration → adapters → delivery → online documentation → release.
+- Tests are added as behavior changes and adapters change, not at the end. For reorganization, we use existing regression checks; for SDK, we use dummy clients and separate delivery confirmation.
+- After each completed and verified change, update the status of the plan, make commit and push according to the operating rules of the repository.
+- Decisions affecting the public API are first fixed with a short specification with examples, and we don't add big "future" settings without a use case.
+
+The immediate action is stage 8: select available pilot analytics test projects, check the real SDK and the arrival of events in the panel, then agree on the name/register and release of the package. Site publication is confirmed in docs/WEBSITE.md. Adapters are described in docs/ADAPTERS.md; contract - docs/CONTRACT.md; study - docs/integrations/README.md; architecture - docs/ARCHITECTURE.md; configurations - docs/CONFIGURATION.md.

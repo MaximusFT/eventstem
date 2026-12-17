@@ -13,9 +13,9 @@ const routes: Routes = [
 @Component({
   selector: 'app-root', standalone: true, imports: [RouterLink, RouterOutlet],
   template: `
-    <nav><a routerLink="/shop">Магазин</a> · <a routerLink="/about">О примере</a></nav>
+    <nav><a routerLink="/shop">Shop</a> · <a routerLink="/about">About this demo</a></nav>
     <main><router-outlet /></main>
-    <h2>Собранные события</h2><pre id="events" aria-live="polite">{{ json() }}</pre>
+    <h2>Collected events</h2><pre id="events" aria-live="polite">{{ json() }}</pre>
   `,
 })
 class App {

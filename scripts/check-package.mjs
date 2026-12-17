@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 const workspace = fileURLToPath(new URL('..', import.meta.url));
 const npmCli = process.env.npm_execpath;
 assert.ok(npmCli, 'Run this check through npm run test:package');
+const manifest = JSON.parse(readFileSync(join(workspace, 'package.json'), 'utf8'));
+const fromRegistry = process.argv.includes('--registry');
 const tempBase = resolve(tmpdir());
 const taskDir = mkdtempSync(join(tempBase, 'google-events-package-'));
 const consumer = join(taskDir, 'consumer');
@@ -36,11 +38,20 @@ try {
   ].sort());
   mkdirSync(consumer);
   writeFileSync(join(consumer, 'package.json'), JSON.stringify({ name: 'package-consumer', private: true, type: 'module' }));
-  run([npmCli, 'install', join(taskDir, packed.filename), '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false'], consumer);
+  const source = fromRegistry ? `${manifest.name}@${manifest.version}` : join(taskDir, packed.filename);
+  run([npmCli, 'install', source, '--registry=https://registry.npmjs.org/', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false'], consumer);
+  const installed = join(consumer, 'node_modules', ...manifest.name.split('/'));
+  const installedManifest = JSON.parse(readFileSync(join(installed, 'package.json')));
+  for (const key of ['name', 'version', 'main', 'module', 'types', 'exports', 'scripts', 'dependencies', 'optionalDependencies', 'peerDependencies', 'bin']) {
+    assert.deepEqual(installedManifest[key], manifest[key], `Installed package metadata mismatch: ${key}`);
+  }
+  for (const name of ['index.js', 'index.cjs', 'index.d.ts', 'index.d.cts', 'track-events.global.js']) {
+    assert.deepEqual(readFileSync(join(installed, 'dist', name)), readFileSync(join(workspace, 'dist', name)), `Installed artifact mismatch: ${name}`);
+  }
 
   // Execute the installed classic script without CommonJS, ESM or a browser DOM.
   const sandbox = {};
-  runInNewContext(readFileSync(join(consumer, 'node_modules/@maximusft/google-events/dist/track-events.global.js'), 'utf8'), sandbox);
+  runInNewContext(readFileSync(join(installed, 'dist/track-events.global.js'), 'utf8'), sandbox);
   assert.deepEqual(Object.keys(sandbox.TrackEvents).sort(), [
     'createTracker', 'createCallbackReceiver', 'createDataLayerReceiver',
     'createGa4Receiver', 'createGtmReceiver', 'createUmamiReceiver',
@@ -57,7 +68,7 @@ try {
 
   writeFileSync(join(consumer, 'smoke.mjs'), `
     import assert from 'node:assert/strict';
-    import tracker, { createTracker, createGoogleEvents, createCallbackReceiver, createDataLayerReceiver } from '@maximusft/google-events';
+    import tracker, { createTracker, createGoogleEvents, createCallbackReceiver, createDataLayerReceiver } from '${manifest.name}';
     assert.equal(tracker.init(), false);
     assert.equal(typeof createGoogleEvents().destroy, 'function');
     assert.equal(typeof createCallbackReceiver({ name: 'callback', send() {} }).send, 'function');
@@ -67,12 +78,12 @@ try {
     assert.equal(neutral.start(), false);
     assert.equal(neutral.track('smoke', { enabled: false }).properties.enabled, false);
     assert.equal(events.length, 1);
-    const { createSingleReceiverTracker } = await import('./node_modules/@maximusft/google-events/examples/configuration.mjs');
+    const { createSingleReceiverTracker } = await import('./node_modules/${manifest.name}/examples/configuration.mjs');
     const exampleEvents = [];
     const example = createSingleReceiverTracker(undefined, (event) => { exampleEvents.push(event); });
     assert.equal(example.track('example', { product_id: 'Package', price: 0 }).properties.price, 0);
     assert.equal(exampleEvents.length, 1);
-    const { createGa4Receiver, createUmamiReceiver, createGtmReceiver } = await import('@maximusft/google-events');
+    const { createGa4Receiver, createUmamiReceiver, createGtmReceiver } = await import('${manifest.name}');
     const providerCalls = [];
     const providers = createTracker({ receivers: [
       createGa4Receiver({ measurementId: 'G-PACKAGE', getClient: () => (...args) => { providerCalls.push(args); } }),
@@ -86,7 +97,7 @@ try {
   `);
   writeFileSync(join(consumer, 'smoke.cjs'), `
     const assert = require('node:assert/strict');
-    const { default: tracker, createTracker, createGoogleEvents, createCallbackReceiver, createDataLayerReceiver } = require('@maximusft/google-events');
+    const { default: tracker, createTracker, createGoogleEvents, createCallbackReceiver, createDataLayerReceiver } = require('${manifest.name}');
     assert.equal(tracker.init(), false);
     assert.equal(typeof createGoogleEvents().destroy, 'function');
     assert.equal(typeof createCallbackReceiver({ name: 'callback', send() {} }).send, 'function');
@@ -96,15 +107,15 @@ try {
     assert.equal(neutral.start(), false);
     assert.equal(neutral.track('smoke', { enabled: false }).properties.enabled, false);
     assert.equal(events.length, 1);
-    assert.equal(typeof require('@maximusft/google-events').createGa4Receiver, 'function');
-    assert.equal(typeof require('@maximusft/google-events').createUmamiReceiver, 'function');
-    assert.equal(typeof require('@maximusft/google-events').createGtmReceiver, 'function');
+    assert.equal(typeof require('${manifest.name}').createGa4Receiver, 'function');
+    assert.equal(typeof require('${manifest.name}').createUmamiReceiver, 'function');
+    assert.equal(typeof require('${manifest.name}').createGtmReceiver, 'function');
   `);
   run([join(consumer, 'smoke.mjs')], consumer);
   run([join(consumer, 'smoke.cjs')], consumer);
 
   const typeExample = `
-    import tracker, { createGoogleEvents, createTracker, createCallbackReceiver, createDataLayerReceiver, createGa4Receiver, createGtmReceiver, createUmamiReceiver, type AnalyticsEvent, type TrackEvent, type TrackInspection } from '@maximusft/google-events';
+    import tracker, { createGoogleEvents, createTracker, createCallbackReceiver, createDataLayerReceiver, createGa4Receiver, createGtmReceiver, createUmamiReceiver, type AnalyticsEvent, type TrackEvent, type TrackInspection } from '${manifest.name}';
     tracker.init({ automatic: false });
     const instance = createGoogleEvents();
     const result: AnalyticsEvent | false = instance.trackElement(document.createElement('button'));
@@ -141,7 +152,7 @@ try {
   run([join(workspace, 'node_modules/typescript/lib/tsc.js'), '--noEmit', '--strict',
     '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--target', 'ES2020',
     '--lib', 'ES2020,DOM', join(consumer, 'types.mts'), join(consumer, 'types.cts')], consumer);
-  console.log('Package passed: exact contents, clean install, ESM/CJS imports, classic global and NodeNext types.');
+  console.log(`Package passed (${fromRegistry ? source + ' from npm registry' : 'local tarball'}): exact contents, clean install, ESM/CJS imports, classic global and NodeNext types.`);
 } finally {
   // Verify the absolute target before recursively removing this check's temporary directory.
   assert.equal(dirname(resolve(taskDir)), tempBase);

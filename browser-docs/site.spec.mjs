@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 const read = (page, id) => page.locator(id).textContent().then(JSON.parse);
 test('direct section URLs, navigation and local search work without external services', async ({ page, baseURL }) => {
@@ -9,16 +11,16 @@ test('direct section URLs, navigation and local search work without external ser
     external.push(route.request().url()); return route.abort();
   });
   await page.goto('docs/API.html');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('API нейтрального трекера');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('API reference');
   await page.reload();
-  await expect(page.locator('.VPNavBarTitle')).toContainText('0.3.0');
-  await page.getByRole('button', { name: 'Поиск по документации' }).click();
+  await expect(page.locator('.VPNavBarTitle')).toContainText(version);
+  await page.getByRole('button', { name: 'Search documentation' }).click();
   await page.locator('#localsearch-input').fill('ambiguous-field');
   await expect(page.locator('.VPLocalSearchBox .result').first()).toBeVisible();
   await page.locator('.VPLocalSearchBox .result').first().click();
   await expect(page).toHaveURL(new RegExp(new URL(baseURL).pathname + 'docs/'));
-  await page.getByRole('button', { name: 'Поиск по документации' }).click();
-  await page.locator('#localsearch-input').fill('наследование');
+  await page.getByRole('button', { name: 'Search documentation' }).click();
+  await page.locator('#localsearch-input').fill('inheritance');
   await expect(page.locator('.VPLocalSearchBox .result').first()).toBeVisible();
   await page.locator('.VPLocalSearchBox .result').first().click();
   const source = await page.request.get(new URL('examples/react/ProductCard.tsx', baseURL).href);
@@ -62,7 +64,7 @@ test('mobile reading and navigation stay inside the viewport', async ({ page }) 
   await page.goto('docs/CONTRACT.html');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole('button', { name: 'Разделы', exact: true }).click();
-  await page.locator('.VPSidebar').getByRole('link', { name: 'Первое событие', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Первое событие без привязки к аналитическому сервису');
+  await page.getByRole('button', { name: 'Sections', exact: true }).click();
+  await page.locator('.VPSidebar').getByRole('link', { name: 'First event', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Your first event without an analytics service');
 });

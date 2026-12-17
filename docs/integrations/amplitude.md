@@ -1,19 +1,19 @@
 # Amplitude Browser SDK 2
 
-Проверено: 24 октября 2026 года. Статус: исследовано; адаптер не реализован. Не смешивать API Browser SDK 2 с прежними поколениями.
+Verified: October 24, 2026 Status: explored; adapter not implemented. Do not mix the API Browser SDK 2 with previous generations.
 
-## SDK, событие и экземпляры
+## SDK , event and instances
 
-Есть script loader и пакет @amplitude/analytics-browser. Init задаёт API key; createInstance создаёт отдельные клиенты с собственными настройками. Событие: `client.track(name, properties)`. SDK поддерживает autocapture и setOptOut. [Browser SDK 2](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2).
+There's script loader and the @amplitude/analytics-browser package. Init specifies API key; createInstance creates individual clients with their own settings. Event: `client.track(name, properties)`. SDK supports autocapture and setOptOut. [Browser SDK 2](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2).
 
-## Результат и предлагаемый адаптер
+## Output and proposed adapter
 
-Методы SDK возвращают wrapper с .promise: ожидать сам track недостаточно. Track.promise возвращает Result с code/message, flush.promise — завершение upload work, не результат отдельного события. [Callback и Promise](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2#callback).
+SDK methods return wrapper with . promise: expect track itself is not enough. Track.promise returns Result with code/message, flush.promise - the completion of upload work, not the result of a single event. [Callback and Promise](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2#callback).
 
-Наш вывод: асинхронный send должен ожидать .promise и интерпретировать Result; нельзя считать любой fulfilled Promise успешной доставкой. Передавать уже готовый instance, не менять user/device identity и не включать autocapture при создании получателя.
+Our conclusion is that asynchronous send should expect . promise and interpret Result ; you can't count any fulfilled Promise as successful delivery. Pass the already finished instance , don't change the user/device identity and don't turn on autocapture when creating the receiver.
 
-## Неподтверждённое и приёмка
+## Unconfirmed and acceptance
 
-Числовые лимиты и правила зарезервированных свойств проверить отдельно перед реализацией. Readiness ждать через согласованную интеграцию init, не через глобальный таймер ядра. Локальные тесты — mock wrapper и Result; приложение дополнительно управляет opt-out и автоматическими измерениями. [SDK lifecycle](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2).
+Numerical limits and reserved property rules are checked separately before implementation. Readiness wait through the coordinated integration of init, not through the global core timer. Local tests - mock wrapper and Result; the application additionally manages opt-out and automatic measurements. [SDK lifecycle](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2).
 
-Проверить props, независимые instances, ошибочный Result/rejection, ожидание .promise и flush, отсутствие дублей; затем запрос и событие в тестовом проекте. Это кандидат для проверки async-контракта, не причина менять нейтральный формат события.
+Check props, independent instances, erroneous Result/rejection, expectation. promise and flush, no duplicates; then query and event in the test project. This is a candidate for validating the async contract, not a reason to change the neutral event format.

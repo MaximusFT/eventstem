@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Нейтральный трекер событий</title>
+  <title>Service-independent event tracker</title>
   <style>
     body { max-width: 1120px; margin: 32px auto; padding: 0 20px; font: 16px/1.5 system-ui; color: #202630; }
     section, .controls { border: 1px solid #cbd5df; border-radius: 12px; padding: 20px; margin: 20px 0; }
@@ -17,53 +17,53 @@
   </style>
 </head>
 <body>
-  <p><a href="/">Пример прежней GTM-разметки</a></p>
-  <p><a href="/react.html">Пример React в StrictMode</a></p>
-  <p><a href="/pilot.html">Локальный пилот: операции, ошибки и portal</a></p>
-  <h1>Контекст один, действия в трёх местах</h1>
-  <p>Нейтральная разметка собирает типизированное событие. Один адаптер передаёт его в dataLayer, второй получает свой формат.</p>
+  <p><a href="/">Legacy GTM markup demo</a></p>
+  <p><a href="/react.html">React StrictMode demo</a></p>
+  <p><a href="/pilot.html">Local pilot: operations, errors and portals</a></p>
+  <h1>One context, three placements</h1>
+  <p>The markup defines a typed event. One adapter sends it to dataLayer. The other receives a custom format.</p>
   <div class="controls">
-    <label>Цена <input id="price" value="129.90" inputmode="decimal" /></label>
-    <label><input id="available" type="checkbox" checked /> В наличии</label>
-    <label><input id="disable-modal" type="checkbox" /> Отключить события блока modal</label>
-    <label><input id="fail-callback" type="checkbox" /> Имитировать ошибку callback</label>
-    <p>Можно ввести неверную цену: обязательное числовое поле заблокирует отправку и покажет причину.</p>
+    <label>Price <input id="price" value="129.90" inputmode="decimal" /></label>
+    <label><input id="available" type="checkbox" checked /> In stock</label>
+    <label><input id="disable-modal" type="checkbox" /> Disable events in the modal</label>
+    <label><input id="fail-callback" type="checkbox" /> Simulate a callback failure</label>
+    <p>Try an invalid price. The required numeric field blocks delivery and explains why.</p>
   </div>
-  <section id="product" data-track-root data-track-product-id="SKU-AbC" data-track-product-name="Кроссовки City"
+  <section id="product" data-track-root data-track-product-id="SKU-AbC" data-track-product-name="City sneakers"
            data-track-price="129.90" data-track-available="true" data-track-placement="product">
-    <h2>Кроссовки City · SKU-AbC</h2>
+    <h2>City sneakers · SKU-AbC</h2>
     <div class="placements">
       <div id="title-block" data-track-placement="title">
-        <p>Возле заголовка</p>
+        <p>By the title</p>
         <button id="favorite-title" data-track-event="favorite_add">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 2 10C-2 1 9-2 12 5 15-2 26 1 22 10Z" fill="currentColor"/></svg>
-          В избранное
+          Add to favorites
         </button>
       </div>
       <div id="modal-block" data-track-placement="modal">
-        <p>Блок modal</p><button id="favorite-modal" data-track-event="favorite_add">В избранное</button>
+        <p>Modal block</p><button id="favorite-modal" data-track-event="favorite_add">Add to favorites</button>
       </div>
       <div id="footer-block" data-track-placement="footer">
-        <p>После описания</p><button id="favorite-footer" data-track-event="favorite_add">В избранное</button>
+        <p>After the description</p><button id="favorite-footer" data-track-event="favorite_add">Add to favorites</button>
       </div>
     </div>
   </section>
   <div class="controls">
-    <label>Проверить контекст
+    <label>Inspect context
       <select id="inspect-target"><option value="title">title</option><option value="modal">modal</option><option value="footer">footer</option></select>
     </label>
-    <button id="inspect">Inspect без отправки</button>
-    <button id="success">Ручное событие favorite_added</button>
-    <button id="clear">Очистить журналы</button>
-    <p>Кнопки выше демонстрируют намерение. Ручное событие показывает API, который приложение вызывает после реального подтверждения операции.</p>
+    <button id="inspect">Inspect without sending</button>
+    <button id="success">Send favorite_added manually</button>
+    <button id="clear">Clear logs</button>
+    <p>The buttons above record intent. The manual event demonstrates the API an app calls after confirming success.</p>
   </div>
   <div class="outputs">
     <div><h2>dataLayer</h2><pre id="layer-output" aria-live="polite">[]</pre></div>
     <div><h2>Callback</h2><pre id="custom-output" aria-live="polite">[]</pre></div>
   </div>
   <div class="outputs">
-    <div><h2>Inspect: данные и источники</h2><pre id="inspection" aria-live="polite">Нажмите Inspect.</pre></div>
-    <div><h2>Диагностика</h2><pre id="diagnostics" aria-live="polite">[]</pre></div>
+    <div><h2>Inspect: data and sources</h2><pre id="inspection" aria-live="polite">Click Inspect.</pre></div>
+    <div><h2>Diagnostics</h2><pre id="diagnostics" aria-live="polite">[]</pre></div>
   </div>
   <script type="module">
     import { createTracker, createDataLayerReceiver, createCallbackReceiver } from '/src/index.ts';
@@ -89,7 +89,7 @@
           filter: (event) => event.name.startsWith('favorite_'),
           transform: (event) => ({ type: event.name, product: event.properties.product_id, placement: event.properties.placement, price: event.properties.price, available: event.properties.available }),
           send: (payload) => {
-            if (document.getElementById('fail-callback').checked) throw new Error('Демонстрационная ошибка callback');
+            if (document.getElementById('fail-callback').checked) throw new Error('Simulated callback failure');
             custom.push(payload);
           },
         }),

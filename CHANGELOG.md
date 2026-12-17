@@ -1,25 +1,28 @@
 # Changelog
 
-## 0.3.0 — unreleased
+## 0.4.0 — unreleased
 
-- Отдельная публикация документации в GitHub Pages: base path из настроек Pages, проверенный артефакт и браузерная приёмка публичного URL после deploy.
+- Renamed the project to EventStem and prepared the unscoped `eventstem` package for npmjs.com. Version scripts keep package metadata, release notes and documentation in sync.
+- Added a release workflow that verifies the tarball before publishing and tests the exact version installed from npm. Only the publish job receives npm publishing permissions.
 
-- Локальный статический сайт документации: VitePress, русская навигация/поиск, справочник API и playground с inspect/двумя получателями; проверки ссылок и браузера в корне и подпути, отдельный CI. Публичная публикация ещё не выполнена.
+- Separate documentation publication in GitHub Pages: base path from the Pages settings, verified artifact and browser acceptance of public URL after deploy.
 
-- Самостоятельный Angular 21 AOT-пример из установленного tarball: директива жизненного цикла, динамические поля/кнопки, Router и очистка слушателей; браузерные сценарии добавлены в check:all.
+- Translated the repository, documentation, search interface, playground and framework demos into English. Browser tests cover English navigation and labels.
 
-- Браузерная IIFE с глобальным TrackEvents; самостоятельные HTML/JS-примеры classic script и ESM, проверки готовых assets без Vite, измерение размеров и сбора контекста.
+- The standalone Angular 21 AOT is an example from the installed tarball: Lifecycle Directive, Dynamic Fields/Buttons, Router and listener cleansing; browser scripts are added to check:all.
 
-- Отдельные нейтральные получатели GA4, GTM и Umami: передаваемые SDK-клиенты, адресная отправка, mapping, проверки payload и изолированные ошибки; тесты SDK-контрактов без реальной отправки.
+- Browser IIFE with global TrackEvents; standalone HTML/JS examples of classic script and ESM, check ready-made assets without Vite, size measurement and context gathering.
 
-- Конфигурация и исполняемые JavaScript-примеры нескольких получателей/областей; блокирующая ambiguous-field для коллизий атрибутов одного элемента.
-- Нейтральный `createTracker`: data-track разметка, schema/events, типизация и валидация.
-- Inspect с происхождением полей, перекрытиями, границами, issues и выбором получателей.
-- Start/stop/destroy, автоматические click/change/submit и ручные track/trackElement.
-- Настройка capture для сбора контекста до удаления элементов обработчиками интерфейса; фаза всплытия остаётся значением по умолчанию.
-- Получатели dataLayer/callback: фильтры, transform, изоляция данных, onError и flush.
-- Исправления legacy: границы, пустые root-атрибуты, нормализация, повторная инициализация, input-события, немедленная отправка кнопок.
-- Исправленная упаковка ESM/CommonJS и NodeNext-типов; проверка установленного tarball.
-- Демо HTML и React StrictMode, проверки DOM и реального браузера, CI и документация миграции.
+- Separate neutral GA4, GTM, and Umami receivers: SDK-transmitted clients, address sending, mapping, payload checks, and isolated errors; SDK-contract tests without actual sending.
 
-Имя пакета и default legacy-export сохранены. Различия поведения описаны в docs/MIGRATION.md. Эта версия ещё не опубликована.
+- Configuration and executables JavaScript are examples of multiple receivers/regions; blocking ambiguous-field for attribute collisions of a single element.
+- Neutral `createTracker`: data-track markup, schema/events, typing and validation.
+- Inspect with field origins, overlaps, boundaries, issues and receiver selection.
+- Start/stop/destroy, automatic click/change/submit and manual track/trackElement.
+- Set up capture to collect context before elements are removed by interface handlers; the surfacing phase remains the default value.
+- Receivers dataLayer/callback: filters, transform, data isolation, onError and flush.
+- legacy fixes: borders, empty root attributes, normalization, re-initialization, input events, immediate button sending.
+- Corrected packing of ESM/CommonJS and NodeNext types; checking installed tarball.
+- HTML and React StrictMode demos, DOM and real browser checks, CI and migration documentation.
+
+The name of the package and default legacy-export are saved. The behavioral differences are described in docs/MIGRATION.md. This version has not yet been published.

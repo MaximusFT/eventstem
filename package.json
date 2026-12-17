@@ -1,14 +1,14 @@
 {
-  "name": "@maximusft/google-events",
+  "name": "eventstem",
   "description": "Declarative DOM events with inherited context, typed fields and pluggable analytics receivers",
   "private": false,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": {
     "name": "MaximusFT"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/MaximusFT/google-events.git"
+    "url": "git+https://github.com/MaximusFT/eventstem.git"
   },
   "type": "module",
   "main": "./dist/index.cjs",
@@ -58,19 +58,28 @@
     "data-attributes"
   ],
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com/"
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   },
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/MaximusFT/google-events/issues"
+    "url": "https://github.com/MaximusFT/eventstem/issues"
   },
-  "homepage": "https://github.com/MaximusFT/google-events#readme",
+  "homepage": "https://github.com/MaximusFT/eventstem#readme",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "rollup -c",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.examples.json",
     "test": "npm run build && node --test",
     "test:package": "node scripts/check-package.mjs",
+    "test:registry": "node scripts/check-package.mjs --registry",
+    "check:version": "node scripts/check-release.mjs",
+    "release:prepare": "node scripts/prepare-release.mjs",
+    "release:publish": "node scripts/publish-package.mjs",
+    "version:patch": "npm version patch --no-git-tag-version",
+    "version:minor": "npm version minor --no-git-tag-version",
+    "version:major": "npm version major --no-git-tag-version",
+    "postversion": "node scripts/sync-version.mjs",
     "test:browser": "playwright test",
     "test:site": "playwright test --config playwright.site.config.mjs",
     "prepare:angular": "npm run build && node scripts/prepare-angular.mjs",
@@ -79,7 +88,7 @@
     "docs:build": "node scripts/build-docs.mjs",
     "docs:check": "node scripts/build-docs.mjs --check",
     "docs:preview": "node scripts/serve-docs.mjs",
-    "check": "npm run typecheck && npm test && npm run test:package",
+    "check": "npm run check:version && npm run typecheck && npm test && npm run test:package",
     "check:all": "npm run check && npm run test:browser && npm run test:angular",
     "prepack": "npm run check"
   },

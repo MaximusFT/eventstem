@@ -1,43 +1,43 @@
-# Структура сайта документации
+# Structure of the documentation site
 
-Дата: 24 октября 2026 года. Исходный план этапа 2 ROADMAP, актуализирован после публикации на этапе 7. Здесь зафиксированы навигация, выбор генератора и требования сборки; фактическая приёмка — в [отчёте](WEBSITE.md).
+Date: October 24, 2026. The initial plan for stage 2 ROADMAP, updated after publication in stage 7. Here are the navigation, generator selection and assembly requirements; the actual acceptance is in [report](WEBSITE.md).
 
-## Навигация и готовность
+## Navigation and readiness
 
-| Раздел | Содержимое | Статус |
+| Section | Contents | Status. |
 | --- | --- | --- |
-| Главная | Назначение, текущая версия, входы по задачам | [Готов Markdown](index.md) |
-| Начало | Локальная установка, HTML, первый callback | [Готов проверяемый API-пример](getting-started.md) |
-| Модель DOM | Root, вложенность, off, перекрытие, типы | [Готов контракт](CONTRACT.md) |
-| Конфигурация | Таблицы настроек и per-event/per-adapter mapping | [Готово руководство с рабочими примерами](CONFIGURATION.md) |
-| Интеграции | Матрица и отдельная карточка на SDK/маршрут | [Исследование](integrations/README.md) и [реализованный первый набор](ADAPTERS.md); реальный SDK/панель отдельно |
-| Несколько аналитик | Один сборщик, получатели, аккаунты и дубли | [Конфигурации нескольких получателей и областей](CONFIGURATION.md) |
-| Фреймворки | Plain JS, React, Angular, SSR, portals | [Способы подключения](CONNECTIONS.md) и [проверенный Angular AOT-пример](ANGULAR.md); SSR/hydration Angular отдельно не проверены |
-| API | Публичные методы и JSDoc/TSDoc | [Справочник нейтрального API](API.md), контракт и типы пакета |
-| Playground | Событие, источники и выбранные получатели | [Интерактивный пример](PLAYGROUND.md) со сборкой библиотеки и локальными получателями |
-| Миграция/выпуск | Legacy и ограничения выпуска | [Миграция](MIGRATION.md), [выпуск](RELEASE.md) |
+| Mainstream | Appointment, current version, inputs by task | [Ready Markdown.](index.md) |
+| Beginning | Local installation, HTML, first callback | [Ready verifiable API - example](getting-started.md) |
+| Model DOM | Root, nesting, off, overlapping, types | [Contract ready.](CONTRACT.md) |
+| The configuration. | Settings tables and per-event/per-adapter mapping | [Handbook with working examples ready](CONFIGURATION.md) |
+| Integration | Matrix and separate card on SDK/route | [Study](integrations/README.md) and [first-set](ADAPTERS.md); real SDK/panel separately |
+| Several analysts | One collector, receivers, accounts and duplicates | [Configuration of multiple receivers and areas](CONFIGURATION.md) |
+| Frameworks | Plain JS, React, Angular, SSR, portals | [Connection methods](CONNECTIONS.md) and [tested Angular AOT - an example](ANGULAR.md). SSR/hydration Angular not separately tested |
+| API | Public Methods and JSDoc/TSDoc | [Handbook of neutral API](API.md), contract and package types |
+| Playground | Event, sources and selected receivers | [Interactive example](PLAYGROUND.md) with library assembly and local receivers |
+| Migration/release | Legacy and release restrictions | [Migration](MIGRATION.md), [release](RELEASE.md) |
 
-Не создавать пустые страницы со статусом «готово». Планируемые разделы пока показаны текстом, без неработающих ссылок.
+Do not create empty pages with the status of "ready." Planned sections are shown in text, without broken links.
 
-## Формат и выбор генератора
+## Generator format and choice
 
-Решение этапа 7: VitePress 1.6.4, отдельный проект `website` с собственными зависимостями и lock-файлом. Он сохраняет обычный Markdown, даёт sidebar, оглавление и встроенный локальный поиск без внешнего аккаунта. [Base path и статический preview](https://vitepress.dev/guide/deploy) поддерживаются конфигурацией. Starlight также подходит, но требует дополнительной структуры Astro/content; для существующих руководств выбран прямой Markdown-путь. Источники docs остаются единственными редактируемыми руководствами; временное дерево для генератора и HTML не включаются в npm-пакет. Публикация выполняется отдельным действием после локальной приёмки.
+Solution 7: VitePress 1.6.4, a separate `website` project with its own dependencies and an lock file. It saves a regular Markdown, gives sidebar, a table of contents and built-in local search without an external account. [Base path and static preview](https://vitepress.dev/guide/deploy) Starlight is also suitable, but requires an additional Astro/content structure; Markdown is the direct Markdown path chosen for existing manuals. docs sources remain the only editable manuals; the time tree for the generator and HTML are not included in the npm package.
 
-Обязательные свойства будущей сборки:
+Compulsory properties of the future assembly:
 
-- Работать в `/google-events/`, в корне домена и после переименования репозитория через один base path.
-- Строиться без доступов к аналитическим аккаунтам, без загрузки SDK и без отправки посещений документации в рабочие проекты.
-- Поддерживать прямой URL раздела и assets внутри подпути; внутренние ссылки не привязывать к текущему owner.
-- Разделять preview PR, проверку библиотеки и публикацию сайта. Каталог документации не должен заменять dist библиотеки или существующие демо.
-- Показывать версию API и состояние интеграций. Старые рецепты SDK нельзя автоматически считать совместимыми с новой версией.
-- Проверять локальные ссылки и примеры; для внешних источников хранить дату исследования. Недоступность внешнего сайта при CI не должна делать библиотеку неустанавливаемой.
+- Work in `/google-events/`, at the root of the domain and after renaming the repository through one base path.
+- Build without access to analytical accounts, without downloading SDK and without sending documentation visits to work projects.
+- Support direct URL partition and assets inside the subpath; internal links do not link to current owner.
+- Separate preview PR, library verification, and site publishing. Documentation directory should not replace dist libraries or existing demos.
+- Show API version and integration status. Old SDK recipes can't be automatically considered compatible with the new version.
+- Verify local links and examples; for external sources, store the date of the study; the inaccessibility of an external site at CI should not make the library uninstallable.
 
-Сейчас docs целиком включается в npm tarball; добавленные страницы внесены в проверку состава пакета. Пересмотр состава поставки — отдельное решение, если каталог исследований станет слишком большим.
+docs is now included in the entire npm tarball, and the added pages are included in the package's composition check, and the redesign of the shipment is a separate solution if the research catalog becomes too large.
 
-## Шаблон страницы интеграции
+## Integration page template
 
-Каждая карточка содержит дату, статус реализации, подключение SDK, event-вызов, mapping, routing аккаунтов, readiness/ошибки, автоматический сбор/дубли, отключение/локальное тестирование, ограничения и ссылки. Факты из источников отделяются от наших предложений адаптера. Непроверенные ограничения явно помечаются; количественные лимиты не переносятся между SDK.
+Each card contains date, implementation status, SDK connection, event call, mapping, routing accounts, readiness/errors, automatic collection/duplicates, disabling/local testing, limitations and links.Facts from sources are separated from our adapter suggestions.Unverified limitations are explicitly flagged; quantitative limits are not carried over between SDK.
 
-## Приёмка публикации на этапе 7
+## Acceptance of publication at stage 7
 
-Читатель должен по сайту получить пакет, разметить вложенные области, отправить одно действие двум сервисам и объяснить результат через inspect. Сборка содержит навигацию, поиск, API и playground; [проверки и отчёт](WEBSITE.md) охватывают прямые ссылки, assets/якоря, перенос в подпуть и мобильное чтение. Публикация выполнена 24 октября 2026 года, публичный URL проверен Chromium в CI и Edge локально; этап 7 завершён. Публикация npm и подтверждение аналитических панелей остаются этапом 8.
+The reader must retrieve the package, mark up the nested areas, send one action to the two services, and explain the result via inspect. The build contains navigation, search, API, and playground. [check-in](WEBSITE.md) This includes direct links, assets/anchors, sub-path transfer and mobile reading. Posted on October 24, 2026, public URL verified by Chromium in CI and Edge locally; stage 7 completed. npm publication and confirmation of analytics dashboards remain stage 8.

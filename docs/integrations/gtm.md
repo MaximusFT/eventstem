@@ -1,19 +1,19 @@
-# GTM и dataLayer: маршрут к тегам
+# GTM and dataLayer: the route to the tags
 
-Проверено: 24 октября 2026 года. Статус: createGtmReceiver реализован отдельно от generic dataLayer и проверен с очередью в Node/jsdom/браузере; реальный контейнер и тег ещё не подтверждены. [API адаптера](../ADAPTERS.md).
+Retrieved: October 24, 2026 Status: createGtmReceiver implemented separately from generic dataLayer and queued in Node/jsdom/browser; real container and tag not yet confirmed. [API adapter](../ADAPTERS.md).
 
-## Подключение и событие
+## Connection and event
 
-Приложение устанавливает GTM-контейнер и сохраняет существующий dataLayer. Один push должен содержать event и связанные параметры: `dataLayer.push({ event: name, ...properties })`. GTM последовательно обрабатывает сообщения; Custom Event trigger и переменные связывают данные с тегами. [Официальный data layer](https://developers.google.com/tag-platform/tag-manager/datalayer).
+The application installs an GTM container and stores the existing dataLayer. One push must contain event and associated parameters: `dataLayer.push({ event: name, ...properties })`. GTM sequentially processes messages; Custom Event trigger and variables associate data with tags. [Official data layer](https://developers.google.com/tag-platform/tag-manager/datalayer).
 
-## Mapping, аккаунты и готовность
+## Mapping, accounts and readiness
 
-Существующий createDataLayerReceiver без transform отправляет нейтральный объект с name, не готовое GTM-событие с event. Для GTM нужно явное преобразование, например `event => ({ ...event.properties, event: event.name })`, где служебное имя нельзя перекрыть пользовательским полем.
+Existing createDataLayerReceiver without transform sends a neutral object with name, an uncompleted GTM event with event. GTM requires an explicit conversion, such as `event => ({ ...event.properties, event: event.name })`, where the service name cannot be overlaid by the user field.
 
-Имя очереди и окно можно настроить; согласованное имя должен использовать и контейнер. Сообщение до загрузки GTM может остаться в очереди; успешный push не подтверждает выполнение тега. [Источник](https://developers.google.com/tag-platform/tag-manager/datalayer). Не считать два контейнера независимой адресацией без проверки их триггеров.
+The queue name and window can be configured; the agreed name must use the container as well. The message before downloading GTM can stay in the queue; a successful push does not confirm the execution of the tag. [Source](https://developers.google.com/tag-platform/tag-manager/datalayer). Do not consider two containers as independent addressing without checking their triggers.
 
-## Правила адаптера и проверка
+## Adapter rules and verification
 
-Наш вывод: один бизнес-action должен иметь один выбранный путь к конкретной цели; native click-trigger GTM и наш Custom Event могут создать дубли. Consent контейнера настраивается его владельцем, filter приложения управляет нашим маршрутом. [Обработка consent и очереди](https://developers.google.com/tag-platform/tag-manager/datalayer).
+Our conclusion: one business action must have one chosen path to a specific goal; native click-trigger GTM and our Custom Event can create duplicates. Consent container is customized by its owner, filter applications manage our route. [consent processing and queues](https://developers.google.com/tag-platform/tag-manager/datalayer).
 
-Приёмка: сохранить push/очередь, проверить имя слоя, payload, отказ malformed-layer и два получателя; далее Tag Assistant → тег → тестовый проект сервиса. Универсальные SDK-лимиты и гарантии приёма к очереди неприменимы. Локальные автоматические проверки используют mock, без загрузки GTM.
+Acceptance: Save push/queue, check layer name, payload, malformed-layer failure, and two receivers; then Tag Assistant → tag → service test project. Universal SDK limits and queue warranties do not apply. Local automatic checks use mock, without downloading GTM.

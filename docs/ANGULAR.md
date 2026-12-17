@@ -1,35 +1,35 @@
-# Angular: DOM-контекст и жизненный цикл
+# Angular DOM context and lifecycle
 
-Пример находится в `examples/angular`. Это отдельное приложение Angular 21.2.25, CLI/build 21.2.28 и TypeScript 5.9.3 с production AOT и строгой проверкой шаблонов. Angular не добавлен в зависимости библиотеки. Версии зафиксированы в package.json и отдельном lock-файле репозитория.
+An example is in `examples/angular`. This is a separate application Angular 21.2.25, CLI/build 21.2.28 and TypeScript 5.9.3 with production AOT and a strict template check. Angular is not added depending on the library. Versions are fixed in package.json and a separate lock repository file.
 
-## Запуск из репозитория
+## Launch from the repository
 
 ```sh
 npm ci
 npm run test:angular
 ```
 
-На Linux перед первой браузерной проверкой выполните `npx playwright install --with-deps chromium`; на Windows по умолчанию используется установленный Edge. Node должен удовлетворять требованиям Angular 21: 20.19+, 22.12+ или 24+ в соответствующей поддерживаемой ветке. См. [официальную таблицу совместимости](https://angular.dev/reference/versions).
+On Linux, before the first browser check, run `npx playwright install --with-deps chromium`; on Windows, the default is the installed Edge. Node must meet the requirements of Angular 21: 20.19+, 22.12+ or 24+ in the appropriate supported branch. [compatibility table](https://angular.dev/reference/versions).
 
-Команда собирает библиотеку, устанавливает Angular-зависимости через `npm ci` в отдельную папку, создаёт tarball библиотеки и устанавливает его без сохранения в manifest/lock примера. Для последней установки скрипт использует локальный `npm exec --package=npm@11.6.2`: установленный npm 10 падал в optional-peer resolver Angular. Глобальная версия npm не меняется. Затем Angular CLI собирает production assets, и Playwright проверяет их через простой HTTP-сервер. Никаких alias на src или симлинков к библиотеке нет. Временный tarball удаляется после установки; установленный пакет остаётся в node_modules примера. Зависимости нужны также при повторном запуске проверки; `npm ci` восстанавливает их по lock-файлу.
+The command builds a library, installs Angular dependencies through `npm ci` into a separate folder, creates tarball libraries and installs it without saving it in manifest/lock example. For the last installation, the script uses local `npm exec --package=npm@11.6.2`: installed npm 10 fellal in optional-peer resolver Angular. The global version of npm does not change. Then Angular CLI collects production assets , and Playwright checks them through a simple HTTP server. No alias on src or simlinks to the library are not. Temporary tarball is deleted after installation; the installed package remains in node_modules example resolver resolver resolver Angular.
 
-Для ручного просмотра после проверки:
+For manual viewing after inspection:
 
 ```sh
 node scripts/serve-angular.mjs
 ```
 
-Откройте `http://127.0.0.1:5182/shop`. Магазин показывает наследование полей, новые кнопки, замену товара, размонтирование карточки и переход на другую страницу. Журнал переживает маршруты; реальные SDK не подключены. Скрипты запуска находятся в репозитории, а исходники Angular-примера также включены в tarball библиотеки.
+Open `http://127.0.0.1:5182/shop`. The store shows field inheritance, new buttons, replacement of goods, unmounting of the card and moving to another page. The log experiences routes; the real SDK is not connected. The launch scripts are in the repository, and the Angular source code is also included in the tarball library.
 
-## Подключение к своему Angular-приложению
+## Connecting to your Angular application
 
-Установите локальный tarball по [quick start](getting-started.md); после публикации можно будет использовать выбранный реестр. Импорты остаются обычными:
+Set the local tarball on [quick start](getting-started.md); after publication, the selected register will be used. Imports remain normal:
 
 ```ts
-import { createTracker, createCallbackReceiver, type TrackEvent } from '@maximusft/google-events';
+import { createTracker, createCallbackReceiver, type TrackEvent } from 'eventstem';
 ```
 
-В примере [TrackContextDirective](../examples/angular/src/track-context.directive.ts) прикрепляется к элементу с root:
+In an example. [TrackContextDirective](../examples/angular/src/track-context.directive.ts) attached to the element with root :
 
 ```html
 <section trackContext data-track-root
@@ -37,21 +37,21 @@ import { createTracker, createCallbackReceiver, type TrackEvent } from '@maximus
   [attr.data-track-price]="product.price"
   [attr.data-track-available]="product.available">
   <div data-track-placement="title">
-    <button data-track-event="favorite_requested">В избранное</button>
+    <button data-track-event="favorite_requested">Add to favorites</button>
   </div>
 </section>
 ```
 
-Добавьте директиву в `imports` standalone-компонента. Пример использует [EventLog](../examples/angular/src/event-log.ts) как callback-получатель; в своём приложении замените его своим сервисом или [адаптерами аналитики](ADAPTERS.md). Директива — пример интеграции приложения, а не новый Angular API в библиотеке.
+Add the directive to the `imports` standalone component. [EventLog](../examples/angular/src/event-log.ts) as callback receiver; in your application, replace it with your service or [analytics adapters](ADAPTERS.md). The directive is an example of application integration, not the new Angular API in the library.
 
-Директива получает root через `ElementRef`, создаёт трекер в `afterNextRender` и регистрирует `destroy()` через `DestroyRef.onDestroy`. Render callback запускается после рендера DOM и пропускается на сервере; [Angular описывает эти точки жизненного цикла](https://angular.dev/guide/components/lifecycle). Обработчик callback обновляет signal журнала, поэтому пример работает с явно включённым zoneless change detection.
+The directive receives root through `ElementRef`, creates a tracker in `afterNextRender` and registers `destroy()` through `DestroyRef.onDestroy`. Render callback is launched after the DOM render and skipped on the server; [Angular describes these life cycle points.](https://angular.dev/guide/components/lifecycle). The callback handler updates the signal log, so the example works with the zoneless change detection explicitly enabled.
 
-Один root содержит один трекер с несколькими receivers. При появлении/исчезновении кнопок через `@if` слушатели не пересоздаются. При изменении товара на том же root следующее действие читает актуальные DOM-атрибуты. Если root уничтожен вместе с компонентом, слушатели снимаются; новый экземпляр компонента создаёт новый трекер. Размещайте директиву на стабильном root или на самом условном элементе, а не на компоненте, который продолжает хранить ссылку на уже заменённый внутренний DOM.
+One root contains one tracker with several receivers. When buttons appear/disappear through `@if`, listeners don't recreate. When you change to the same root, the next action reads the current DOM attributes. If root is destroyed with the component, listeners are removed; a new instance of the component creates a new tracker. Place the directive on the stable root or on the conditional element itself, rather than on the component that continues to store a reference to the already replaced internal DOM.
 
-## Маршрутизация и границы проверки
+## Routing and verification boundaries
 
-Пример использует настоящий Angular Router с `/shop` и `/about`. При уходе со страницы магазин уничтожается; возвращение через ссылку или browser back создаёт его заново. Журнал событий расположен выше router outlet и сохраняется между переходами. Настройка Router следует [официальному руководству](https://angular.dev/guide/routing/define-routes).
+The example uses a real Angular Router with `/shop` and `/about`. When you leave the page, the store is destroyed; a return via a link or browser back creates it again. The event log is located above the router outlet and stored between transitions. Setup Router follows: [formality](https://angular.dev/guide/routing/define-routes).
 
-При повторном использовании Angular-компонента на параметризованном маршруте обновляйте атрибуты контекста; трекер остаётся привязан к тому же DOM-root. Пользовательская RouteReuseStrategy, которая сохраняет отсоединённую страницу, может не вызывать destroy: при необходимости отключайте и включайте трекер при detach/attach явно. Такая стратегия в этом примере не проверена.
+When you reuse an Angular component on a parameterized route, update the context attributes; the tracker remains tied to the same DOM-root. A custom RouteReuseStrategy that saves the detached page may not call destroy: if necessary, disable and turn on the tracker at detach/attach explicitly.
 
-Браузерные сценарии проверяют типы price/available (включая 0/false), динамическую кнопку, актуальный товар, удаление/создание root, переходы Router и отсутствие дублей. Проверка очистки кликает по сохранённой удалённой ветке DOM: её старый слушатель не должен отправлять событие. Проверяется production AOT в Chromium/Edge; SSR/hydration, NgModule, другие версии Angular и поступление событий в реальные аналитические панели этой проверкой не подтверждаются.
+Browser scripts check for price/available types (including 0/false), dynamic button, current product, root deletion/creation, Router transitions and no duplicates. Cleanup check clicks on the saved remote branch DOM: its old listener should not send an event. production AOT is checked in Chromium/Edge; SSR/hydration, NgModule, other versions of Angular and the arrival of events in real analytics dashboards is not confirmed by this check.
